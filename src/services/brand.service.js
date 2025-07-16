@@ -6,7 +6,9 @@ const { brand, dealer, vehicle, lead, analytics, report } = models;
 const create = async (data) => await brand.create(data);
 const findAll = async () => await brand.find();
 const findById = async (id) => await brand.findById(id);
+
 const update = async (id, data) => await brand.findByIdAndUpdate(id, data, { new: true });
+
 const remove = async (id) => {
     await dealer.deleteMany({ brandId: id });
     await vehicle.deleteMany({ brandId: id });

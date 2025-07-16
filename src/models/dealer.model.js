@@ -7,7 +7,26 @@ const DealerSchema = new Schema({
     dealerName: { type: String, required: true },
     contactInfo: { type: ContactInfoSchema },
     status: { type: String, enum: ['active', 'suspended'], default: 'active' },
-    performance: { type: PerformanceSchema }
-}, { timestamps: true });
+    performance: { type: PerformanceSchema },
+    insertedDate: { type: Number },
+    updatedDate: { type: Number }
+});
+
+DealerSchema.pre('save', function (next) {
+    const currentEpoch = Date.now(); // 13-digit milliseconds
+    if (!this.insertedDate) {
+        this.insertedDate = currentEpoch;
+    }
+    this.updatedDate = currentEpoch;
+    next();
+});
+
+DealerSchema.pre('findOneAndUpdate', function (next) {
+    const currentEpoch = Date.now();
+    this.set({ updatedDate: currentEpoch });
+    next();
+});
+
+
 
 export default model('Dealer', DealerSchema);
