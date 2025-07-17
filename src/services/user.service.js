@@ -3,11 +3,12 @@ import { ROLES } from '../constants/roles.js';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import dotenv from 'dotenv';
+import LoginHistory from '../models/loginHistory.model.js';
 
 dotenv.config();
 
-// ✅ Create User
-const createUser = async (data) => {
+// ✅ Create Regular User
+const createUser = async (data, creatorId = null) => {
   const email = data.email?.toLowerCase().trim();
   const phone = data.phone?.trim();
 
@@ -27,16 +28,44 @@ const createUser = async (data) => {
     }
   }
 
-  // No manual bcrypt.hash here — handled by Mongoose middleware
   const newUser = new User({
     ...data,
     email,
     phone,
     role: data.role || ROLES.USER,
-    status: data.status || 'active'
+    status: data.status || 'active',
+    insert_date: Math.floor(Date.now() / 1000),
+    insert_by: creatorId || null,
   });
 
   return await newUser.save();
+};
+
+// ✅ Create Sub Admin
+const createSubAdmin = async (data, creatorId) => {
+  const email = data.email?.toLowerCase().trim();
+  const phone = data.phone?.trim();
+
+  if (!email || !data.password) {
+    throw Object.assign(new Error('Email and password are required'), { statusCode: 400 });
+  }
+
+  const existingEmail = await User.findOne({ email });
+  if (existingEmail) {
+    throw Object.assign(new Error('User with this email already exists'), { statusCode: 400 });
+  }
+
+  const subAdmin = new User({
+    ...data,
+    email,
+    phone,
+    role: ROLES.SUB_ADMIN || 'sub-admin', // ✅ Force role
+    insert_date: Math.floor(Date.now() / 1000),
+    insert_by: creatorId || null,
+    assignedBy: creatorId || null,
+  });
+
+  return await subAdmin.save();
 };
 
 // ✅ Get All Users
@@ -44,13 +73,13 @@ const getAllUsers = async () => {
   return await User.find();
 };
 
-// ✅ Get User by ID
+// ✅ Get Single User
 const getUserById = async (id) => {
   return await User.findById(id);
 };
 
 // ✅ Update User
-const updateUser = async (id, data) => {
+const updateUser = async (id, data, updaterId = null) => {
   const email = data.email?.toLowerCase().trim();
   const phone = data.phone?.trim();
 
@@ -68,11 +97,18 @@ const updateUser = async (id, data) => {
     }
   }
 
-  return await User.findByIdAndUpdate(
-    id,
-    { ...data, email, phone },
-    { new: true, runValidators: true }
-  );
+  const updatePayload = {
+    ...data,
+    email,
+    phone,
+    update_date: Math.floor(Date.now() / 1000),
+    update_by: updaterId || null,
+  };
+
+  return await User.findByIdAndUpdate(id, updatePayload, {
+    new: true,
+    runValidators: true,
+  });
 };
 
 // ✅ Delete User
@@ -80,24 +116,19 @@ const deleteUser = async (id) => {
   return await User.findByIdAndDelete(id);
 };
 
-// ✅ Login User
-const loginUser = async (email, password) => {
-
-
+// ✅ Login with JWT and history logging
+const loginUser = async (email, password, metadata = {}) => {
   if (!email || !password) {
     throw Object.assign(new Error('Email and password are required'), { statusCode: 400 });
   }
 
   const normalizedEmail = email.toLowerCase().trim();
-
   const user = await User.findOne({ email: normalizedEmail }).select('+password');
   if (!user) {
     throw Object.assign(new Error('Invalid email or password'), { statusCode: 401 });
   }
 
- 
   const isMatch = await bcrypt.compare(password, user.password);
-
   if (!isMatch) {
     throw Object.assign(new Error('Invalid email or password'), { statusCode: 401 });
   }
@@ -108,23 +139,40 @@ const loginUser = async (email, password) => {
     { expiresIn: '1d' }
   );
 
+  await LoginHistory.create({
+    userId: user._id,
+    ipAddress: metadata.ip || 'unknown',
+    userAgent: metadata.userAgent || 'unknown',
+    loginTime: Math.floor(Date.now() / 1000),
+  });
 
   return {
     status: 'success',
     message: 'Login successful',
     token,
-   
+    user: {
+      id: user._id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      status: user.status,
+    },
   };
 };
 
-// ✅ Exports
+// ✅ Login History
+const getLoginHistory = async (userId) => {
+  return await LoginHistory.find({ userId }).sort({ loginTime: -1 });
+};
+
+// ✅ Export All
 export const userService = {
   createUser,
+  createSubAdmin,
+  loginUser,
   getAllUsers,
   getUserById,
   updateUser,
   deleteUser,
-  loginUser
+  getLoginHistory,
 };
-
-export { loginUser };

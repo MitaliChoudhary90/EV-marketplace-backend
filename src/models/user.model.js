@@ -7,7 +7,7 @@ const userSchema = new Schema(
     name: {
       type: String,
       required: true,
-      trim: true
+      trim: true,
     },
 
     email: {
@@ -16,66 +16,87 @@ const userSchema = new Schema(
       unique: true,
       lowercase: true,
       trim: true,
-      index: true
+      index: true,
     },
 
     password: {
       type: String,
       required: true,
       minlength: 3,
-      select: false // Exclude password by default on find queries
+      select: false,
     },
 
     phone: {
-      type: String,
-      trim: true
+      type: Number,
+      trim: true,
+      minlength: 10,
+      maxlength: 15,
     },
 
     role: {
       type: String,
-      enum: Object.values(ROLES), // ['admin', 'user']
+      enum: Object.values(ROLES),
       default: ROLES.USER,
-      required: true
+      required: true,
     },
 
     dashboardAccess: [
       {
         type: String,
-        enum: ['admin', 'dealer', 'brand', 'finance', 'user']
-      }
+        enum: ['sub-admin', 'dealer', 'brand', 'finance', 'user'],
+      },
     ],
 
     status: {
       type: String,
       enum: ['active', 'inactive', 'suspended'],
-      default: 'active'
+      default: 'active',
     },
 
     assignedBy: {
       type: Schema.Types.ObjectId,
-      ref: 'User'
-    }
+      ref: 'User',
+    },
+
+    insert_date: {
+      type: Number,
+      default: () => Date.now(), // epoch (ms)
+    },
+
+    update_date: {
+      type: Number, // epoch (ms)
+    },
+
+    insert_by: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+    },
+
+    update_by: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+    },
   },
   {
-    timestamps: true
+    timestamps: false, 
   }
 );
 
-// ✅ Hash password before saving (on create/update)
 userSchema.pre('save', async function (next) {
-  if (!this.isModified('password')) return next();
-  try {
-    this.password = await bcrypt.hash(this.password, 10);
-    next();
-  } catch (err) {
-    next(err);
+  if (this.isModified('password')) {
+    try {
+      this.password = await bcrypt.hash(this.password, 10);
+    } catch (err) {
+      return next(err);
+    }
   }
+
+  this.update_date = Date.now();
+  next();
 });
 
-// ✅ Method to compare raw password with hashed password
 userSchema.methods.comparePassword = async function (candidatePassword) {
   return await bcrypt.compare(candidatePassword, this.password);
 };
 
-// ✅ Export model
 export default model('User', userSchema);

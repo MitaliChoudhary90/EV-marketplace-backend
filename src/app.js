@@ -6,6 +6,7 @@ import connectDB from './config/db.js';
 import registerRoutes from './routes/index.js';
 import errorHandler from './middlewares/error.middleware.js';
 import passport from './config/passport.js'; 
+import cookieParser from 'cookie-parser';
 dotenv.config();
 
 const app = express();
@@ -16,9 +17,11 @@ connectDB();
 // Middlewares
 app.use(cors()); // Enable CORS
 app.use(express.json());
+app.use(cookieParser());
 app.use(express.urlencoded({ extended: true }));
 app.use(passport.initialize());
-// Prefix all routes with /api/v1
+
+
 app.use('/api/v1', registerRoutes);
 
 // Global Error Handler

@@ -1,28 +1,69 @@
 import { userService } from '../services/user.service.js';
 
-// Create User
+// ✅ Create Regular User
 const createUser = async (req, res, next) => {
   try {
-    const user = await userService.createUser(req.body);
+    const creatorId = req.user?._id || null;
+    const user = await userService.createUser(req.body, creatorId);
     res.status(201).json({ success: true, message: 'User created', data: user });
   } catch (error) {
     next(error);
   }
 };
 
-// User Login
-const loginUser = async (req, res, next) => {
+// ✅ Create Sub Admin
+const createSubAdmin = async (req, res, next) => {
   try {
-    const { email, password } = req.body;
-    const result = await userService.loginUser(email, password);
-    res.status(200).json(result);
+    const creatorId = req.user?._id || null;
+    const subAdmin = await userService.createSubAdmin(req.body, creatorId);
+    res.status(201).json({ success: true, message: 'Sub-admin created', data: subAdmin });
   } catch (error) {
     next(error);
   }
 };
 
+// ✅ User Login
+const loginUser = async (req, res, next) => {
+  try {
+    const { email, password } = req.body;
 
-// Get All Users
+    const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress;
+    const userAgent = req.headers['user-agent'];
+
+    const result = await userService.loginUser(email, password, { ip, userAgent });
+
+    res.cookie('token', result.token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'Strict',
+      maxAge: 24 * 60 * 60 * 1000 // 1 day
+    });
+
+    res.status(200).json({
+      success: true,
+      message: result.message,
+      user: result.user
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ✅ User Logout
+const logoutUser = async (req, res, next) => {
+  try {
+    res.clearCookie('token', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'Strict',
+    });
+    res.status(200).json({ success: true, message: 'Logged out successfully' });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// ✅ Get All Users
 const getUsers = async (req, res, next) => {
   try {
     const users = await userService.getAllUsers();
@@ -32,7 +73,7 @@ const getUsers = async (req, res, next) => {
   }
 };
 
-// Get User by ID
+// ✅ Get User by ID
 const getUser = async (req, res, next) => {
   try {
     const user = await userService.getUserById(req.params.id);
@@ -45,10 +86,11 @@ const getUser = async (req, res, next) => {
   }
 };
 
-// Update User
+// ✅ Update User
 const updateUser = async (req, res, next) => {
   try {
-    const updated = await userService.updateUser(req.params.id, req.body);
+    const updaterId = req.user?._id || null;
+    const updated = await userService.updateUser(req.params.id, req.body, updaterId);
     if (!updated) {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
@@ -58,7 +100,7 @@ const updateUser = async (req, res, next) => {
   }
 };
 
-// Delete User
+// ✅ Delete User
 const deleteUser = async (req, res, next) => {
   try {
     const deleted = await userService.deleteUser(req.params.id);
@@ -71,12 +113,38 @@ const deleteUser = async (req, res, next) => {
   }
 };
 
-// Export all user-related controller methods
+// ✅ Get Login History
+const getLoginHistory = async (req, res, next) => {
+  try {
+    const userId = req.query.id;
+
+    if (!userId) {
+      return res.status(400).json({
+        success: false,
+        message: 'User ID is required in query parameter (e.g., ?id=USER_ID)',
+      });
+    }
+
+    const history = await userService.getLoginHistory(userId);
+
+    res.status(200).json({
+      success: true,
+      data: history,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ✅ Export All Controllers
 export const userController = {
   createUser,
+  createSubAdmin,
   loginUser,
+  logoutUser,
   getUsers,
   getUser,
   updateUser,
-  deleteUser
+  deleteUser,
+  getLoginHistory
 };
