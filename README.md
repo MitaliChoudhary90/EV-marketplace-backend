@@ -66,6 +66,56 @@ Dealers can:
 
 ---
 
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
 =======
 =======
+>>>>>>> f2aaa74 (Update README.md )
+=======
+## 🚗 Dealer Management API
+
+This module provides RESTful APIs to manage **Dealers** and link them to **Brands**.
+
+Dealers can:
+
+- Be **created, updated, listed, and deleted**
+- Track their **performance metrics** (leads, conversions, response time)
+- Be fetched by their **brand association**
+
+---
+
+
+---
+
+## **Endpoints**
+
+| Method | Endpoint | Description |
+|---------|------------------------------|---------------------------------|
+| **POST** | `/api/dealers` | Create a new dealer |
+| **GET** | `/api/dealers` | Get all dealers |
+| **GET** | `/api/dealers/:id` | Get dealer by ID |
+| **PUT** | `/api/dealers/:id` | Update dealer details |
+| **DELETE** | `/api/dealers/:id` | Delete a dealer |
+| **GET** | `/api/dealers/brand/:brandId` | Get all dealers for a brand |
+
+---
+
+## **Dealer Schema**
+
+| Field | Type | Description |
+|------------|----------|--------------------------------|
+| `brandId` | ObjectId | Reference to the Brand |
+| `dealerName` | String | Dealer's Name |
+| `contactInfo.email` | String | Dealer's Email Address |
+| `contactInfo.phone` | String | Dealer's Phone Number |
+| `status` | String | `active` / `suspended` |
+| `performance.leadsGenerated` | Number | Number of leads generated |
+| `performance.conversions` | Number | Number of leads converted |
+| `performance.avgResponseTime` | Number | Average response time (in minutes) |
+| `insertedDate` | Number | Timestamp of creation (Epoch in milliseconds) |
+| `updatedDate` | Number | Timestamp of last update (Epoch in milliseconds) |
+
+---
+>>>>>>> 943e5f8 (Updated README with Dealer Management Endpoints)
 
