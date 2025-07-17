@@ -20,12 +20,7 @@ This is a RESTful API for managing brand data and its associated entities such a
 | `GET` | `/api/brands/:id/leads` | Get all leads assigned to dealers of a brand |
 | `GET` | `/api/brands/:id/analytics` | Get analytics data for a brand |
 | `GET` | `/api/brands/:id/reports` | Get reports for a brand |
-<<<<<<< HEAD
 
-<<<<<<< HEAD
-=======
->>>>>>> f2aaa74 (Update README.md )
-=======
 ## 🚗 Dealer Management API
 
 This module provides RESTful APIs to manage **Dealers** and link them to **Brands**.
