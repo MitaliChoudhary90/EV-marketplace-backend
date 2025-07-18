@@ -1,7 +1,5 @@
-// dealer.routes.js
-import express from 'express';
 import { Router } from 'express';
-import * as dealerController from '../controllers/dealer.controller.js';
+import { dealerController } from '../controllers/dealer.controller.js';
 
 const router = Router();
 

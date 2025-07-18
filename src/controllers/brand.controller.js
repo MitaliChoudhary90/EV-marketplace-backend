@@ -1,44 +1,43 @@
-import brandService from '../services/brand.service.js';
-
-export const createBrand = async (req, res) => {
+import brandService from '../services/index.js';
+const createBrand = async (req, res) => {
     try {
-        const data = await brandService.create(req.body);
+        const data = await brandService.brand.create(req.body);
         res.status(201).json({ message: 'Brand created', data });
     } catch (err) {
         res.status(400).json({ error: err.message });
     }
 };
 
-export const getAllBrands = async (req, res) => {
+const getAllBrands = async (req, res) => {
     try {
-        const data = await brandService.findAll();
+        const data = await brandService.brand.findAll();
         res.json({ data });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
 };
 
-export const getBrandById = async (req, res) => {
+const getBrandById = async (req, res) => {
     try {
-        const data = await brandService.findById(req.params.id);
+        const data = await brandService.brand.findById(req.params.id);
         res.json({ data });
     } catch (err) {
         res.status(404).json({ error: err.message });
     }
 };
 
-export const updateBrand = async (req, res) => {
+const updateBrand = async (req, res) => {
     try {
-        const data = await brandService.update(req.params.id, req.body);
+        const data = await brandService.brand.update(req.params.id, req.body);
         res.json({ message: 'Brand updated', data });
     } catch (err) {
         res.status(400).json({ error: err.message });
     }
 };
 
-export const deleteBrand = async (req, res) => {
+const deleteBrand = async (req, res) => {
     try {
-        await brandService.remove(req.params.id);
+        await brandService.brand.remove(req.params.id);
         res.json({ message: 'Brand deleted' });
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -47,27 +46,60 @@ export const deleteBrand = async (req, res) => {
 
 // Relations
 
-export const getBrandDealers = async (req, res) => {
-    const data = await brandService.getDealers(req.params.id);
-    res.json({ data });
+const getBrandDealers = async (req, res) => {
+    try {
+        const data = await brandService.brand.getDealers(req.params.id);
+        res.json({ data });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
 };
 
-export const getBrandVehicles = async (req, res) => {
-    const data = await brandService.getVehicles(req.params.id);
-    res.json({ data });
+const getBrandVehicles = async (req, res) => {
+    try {
+        const data = await brandService.brand.getVehicles(req.params.id);
+        res.json({ data });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
 };
 
-export const getBrandLeads = async (req, res) => {
-    const data = await brandService.getLeads(req.params.id);
-    res.json({ data });
+const getBrandLeads = async (req, res) => {
+    try {
+        const data = await brandService.brand.getLeads(req.params.id);
+        res.json({ data });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
 };
 
-export const getBrandAnalytics = async (req, res) => {
-    const data = await brandService.getAnalytics(req.params.id);
-    res.json({ data });
+const getBrandAnalytics = async (req, res) => {
+    try {
+        const data = await brandService.brand.getAnalytics(req.params.id);
+        res.json({ data });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
 };
 
-export const getBrandReports = async (req, res) => {
-    const data = await brandService.getReports(req.params.id);
-    res.json({ data });
+const getBrandReports = async (req, res) => {
+    try {
+        const data = await brandService.brand.getReports(req.params.id);
+        res.json({ data });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+};
+
+export const brandController = {
+    createBrand,
+    getAllBrands,
+    getBrandById,
+    updateBrand,
+    deleteBrand,
+    getBrandDealers,
+    getBrandVehicles,
+    getBrandLeads,
+    getBrandAnalytics,
+    getBrandReports,
 };

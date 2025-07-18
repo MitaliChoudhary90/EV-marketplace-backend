@@ -7,15 +7,6 @@ import brand from './brand.model.js';
 import user from './user.model.js';
 
 
-export default {
-  
-  brand,
-  dealer,
-  vehicle,
-  lead,
-  analytics,
-  report,
-};
 export {
-  user
+  user,brand,dealer,vehicle,lead,analytics,report
 }

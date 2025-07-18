@@ -1,12 +1,14 @@
 // brand.routes.js
 import express from 'express';
 import { Router } from 'express';
-import * as brandController from '../controllers/brand.controller.js';
+import { brandController } from '../controllers/brand.controller.js';
+import { userValidate, requireRole } from '../middlewares/auth.middleware.js';
 
-const router = express.Router();
+const router = Router();
 
+// Routes
 router.post('/', brandController.createBrand);
-router.get('/', brandController.getAllBrands);
+router.get('/', userValidate, brandController.getAllBrands);
 router.get('/:id', brandController.getBrandById);
 router.put('/:id', brandController.updateBrand);
 router.delete('/:id', brandController.deleteBrand);

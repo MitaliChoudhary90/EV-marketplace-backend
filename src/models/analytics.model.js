@@ -1,4 +1,4 @@
-// analytics.model.js
+// // analytics.model.js
 import { Schema, model } from 'mongoose';
 
 const AnalyticsSchema = new Schema({

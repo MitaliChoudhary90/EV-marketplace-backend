@@ -1,27 +1,36 @@
 // vehicle.service.js
-import Vehicle from '../models/vehicle.model.js';
+import { vehicle as Vehicle } from '../models/index.js';
 
-export const createVehicle = async (vehicleData) => {
+const createVehicle = async (vehicleData) => {
     const vehicle = new Vehicle(vehicleData);
     return await vehicle.save();
 };
 
-export const getAllVehicles = async () => {
+const getAllVehicles = async () => {
     return await Vehicle.find().populate('brandId');
 };
 
-export const getVehicleById = async (id) => {
+const getVehicleById = async (id) => {
     return await Vehicle.findById(id).populate('brandId');
 };
 
-export const updateVehicle = async (id, updateData) => {
+const updateVehicle = async (id, updateData) => {
     return await Vehicle.findByIdAndUpdate(id, updateData, { new: true }).populate('brandId');
 };
 
-export const deleteVehicle = async (id) => {
+const deleteVehicle = async (id) => {
     return await Vehicle.findByIdAndDelete(id);
 };
 
-export const getVehiclesByBrandId = async (brandId) => {
+const getVehiclesByBrandId = async (brandId) => {
     return await Vehicle.find({ brandId });
+};
+
+export const vehicleService = {
+    createVehicle,
+    getAllVehicles,
+    getVehicleById,
+    updateVehicle,
+    deleteVehicle,
+    getVehiclesByBrandId,
 };

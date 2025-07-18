@@ -1,64 +1,73 @@
-import * as vehicleService from '../services/vehicle.service.js';
+import services from '../services/index.js';
 
-export const createVehicle = async (req, res, next) => {
+const createVehicle = async (req, res, next) => {
     try {
-        const vehicle = await vehicleService.createVehicle(req.body);
-        res.status(201).json(vehicle);
+        const vehicle = await services.vehicle.createVehicle(req.body);
+        res.status(201).json({ success: true, message: 'Vehicle created', data: vehicle });
     } catch (err) {
         next(err);
     }
 };
 
-export const getAllVehicles = async (req, res, next) => {
+const getAllVehicles = async (req, res, next) => {
     try {
-        const vehicles = await vehicleService.getAllVehicles();
-        res.status(200).json(vehicles);
+        const vehicles = await services.vehicle.getAllVehicles();
+        res.status(200).json({ success: true, data: vehicles });
     } catch (err) {
         next(err);
     }
 };
 
-export const getVehicleById = async (req, res, next) => {
+const getVehicleById = async (req, res, next) => {
     try {
-        const vehicle = await vehicleService.getVehicleById(req.params.id);
+        const vehicle = await services.vehicle.getVehicleById(req.params.id);
         if (!vehicle) {
-            return res.status(404).json({ message: 'Vehicle not found' });
+            return res.status(404).json({ success: false, message: 'Vehicle not found' });
         }
-        res.status(200).json(vehicle);
+        res.status(200).json({ success: true, data: vehicle });
     } catch (err) {
         next(err);
     }
 };
 
-export const updateVehicle = async (req, res, next) => {
+const updateVehicle = async (req, res, next) => {
     try {
-        const vehicle = await vehicleService.updateVehicle(req.params.id, req.body);
+        const vehicle = await services.vehicle.updateVehicle(req.params.id, req.body);
         if (!vehicle) {
-            return res.status(404).json({ message: 'Vehicle not found' });
+            return res.status(404).json({ success: false, message: 'Vehicle not found' });
         }
-        res.status(200).json(vehicle);
+        res.status(200).json({ success: true, message: 'Vehicle updated', data: vehicle });
     } catch (err) {
         next(err);
     }
 };
 
-export const deleteVehicle = async (req, res, next) => {
+const deleteVehicle = async (req, res, next) => {
     try {
-        const vehicle = await vehicleService.deleteVehicle(req.params.id);
+        const vehicle = await services.vehicle.deleteVehicle(req.params.id);
         if (!vehicle) {
-            return res.status(404).json({ message: 'Vehicle not found' });
+            return res.status(404).json({ success: false, message: 'Vehicle not found' });
         }
-        res.status(200).json({ message: 'Vehicle deleted' });
+        res.status(200).json({ success: true, message: 'Vehicle deleted' });
     } catch (err) {
         next(err);
     }
 };
 
-export const getVehiclesByBrandId = async (req, res, next) => {
+const getVehiclesByBrandId = async (req, res, next) => {
     try {
-        const vehicles = await vehicleService.getVehiclesByBrandId(req.params.brandId);
-        res.status(200).json(vehicles);
+        const vehicles = await services.vehicle.getVehiclesByBrandId(req.params.brandId);
+        res.status(200).json({ success: true, data: vehicles });
     } catch (err) {
         next(err);
     }
+};
+
+export const vehicleController = {
+    createVehicle,
+    getAllVehicles,
+    getVehicleById,
+    updateVehicle,
+    deleteVehicle,
+    getVehiclesByBrandId,
 };

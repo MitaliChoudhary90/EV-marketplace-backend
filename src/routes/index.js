@@ -8,13 +8,13 @@ import express from 'express';
 import userRoutes from './user.route.js';
 
 const router = express.Router();
-router.use('/api/brands', brandRoutes);
-router.use('/api/dealers', dealerRoutes);
-router.use('/api/vehicles', vehicleRoutes);
-router.use('/api/leads', leadRoutes);
-router.use('/api/analytics', analyticsRoutes);
-router.use('/api/reports', reportRoutes);
+router.use('/brands', brandRoutes);
+router.use('/dealers', dealerRoutes);
+router.use('/vehicles', vehicleRoutes);
+router.use('/leads', leadRoutes);
+router.use('/analytics', analyticsRoutes);
+router.use('/reports', reportRoutes);
 
 router.use('/users', userRoutes);
-
+        
 export default router;
