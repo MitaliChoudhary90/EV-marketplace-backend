@@ -19,5 +19,6 @@ router.delete('/:id', userController.deleteUser);
 
 router.post('/create-sub-admin', userValidate, requireRole(['admin']), userController.createSubAdmin);
 router.get('/login-history',userValidate, requireRole(['admin']) , userController.getLoginHistory);
+router.get('/me', userValidate, userController.getCurrentUser);
 
 export default router;

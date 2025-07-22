@@ -136,6 +136,19 @@ const getLoginHistory = async (req, res, next) => {
   }
 };
 
+const getCurrentUser = async (req, res, next) => {
+  try {
+    const user = await userService.getUserById(req.user.id);
+    if (!user) {
+      return res.status(401).json({ success: false, message: 'Unauthorized' });
+    }
+    res.status(200).json({ success: true, data: user });
+  } catch (err) {
+    next(err);
+  }
+};
+
+
 // ✅ Export All Controllers
 export const userController = {
   createUser,
@@ -146,5 +159,6 @@ export const userController = {
   getUser,
   updateUser,
   deleteUser,
-  getLoginHistory
+  getLoginHistory,
+  getCurrentUser
 };

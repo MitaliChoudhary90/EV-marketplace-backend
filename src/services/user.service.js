@@ -150,13 +150,7 @@ const loginUser = async (email, password, metadata = {}) => {
     status: 'success',
     message: 'Login successful',
     token,
-    user: {
-      id: user._id,
-      email: user.email,
-      name: user.name,
-      role: user.role,
-      status: user.status,
-    },
+   
   };
 };
 
