@@ -1,3 +1,7 @@
+import cityPriceRoutes from './cityPrice.route.js';
+import offerRoutes from './offer.route.js';
+import inventoryRoutes from './inventory.route.js';
+import variantRoutes from './variant.route.js';
 import brandRoutes from './brand.route.js';
 import dealerRoutes from './dealer.route.js';
 import vehicleRoutes from './vehicle.route.js';

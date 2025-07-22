@@ -12,4 +12,8 @@ router.delete('/:id', vehicleController.deleteVehicle);
 // Get all vehicles for a brand
 router.get('/brand/:brandId', vehicleController.getVehiclesByBrandId);
 
+
+// ✅ New route: Get price of a vehicle for a specific city
+router.get('/:id/price', vehicleController.getVehiclePriceByCity);
+
 export default router;

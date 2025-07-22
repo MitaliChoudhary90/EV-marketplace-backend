@@ -63,6 +63,23 @@ const getVehiclesByBrandId = async (req, res, next) => {
     }
 };
 
+// ✅ New: Get price by city
+const getVehiclePriceByCity = async (req, res, next) => {
+    try {
+        const { id } = req.params; // vehicle ID
+        const { city } = req.query;
+
+        if (!city) {
+            return res.status(400).json({ success: false, message: 'City is required as query param' });
+        }
+
+        const price = await services.vehicle.getPriceByCity(id, city);
+        res.status(200).json({ success: true, data: { city, price } });
+    } catch (err) {
+        next(err);
+    }
+};
+
 export const vehicleController = {
     createVehicle,
     getAllVehicles,
@@ -70,4 +87,5 @@ export const vehicleController = {
     updateVehicle,
     deleteVehicle,
     getVehiclesByBrandId,
+    getVehiclePriceByCity,  // ✅ New export
 };
