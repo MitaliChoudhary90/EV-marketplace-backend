@@ -26,6 +26,24 @@ const getVehiclesByBrandId = async (brandId) => {
     return await Vehicle.find({ brandId });
 };
 
+//New Function: Get city-wise price---------------
+
+const getPriceByCity = async (vehicleId, city) => {
+    const vehicle = await Vehicle.findById(vehicleId);
+    if (!vehicle) {
+        throw new Error('Vehicle not found');
+    }
+
+    const cityPrice = vehicle.cityPrices.find(cp => cp.city.toLowerCase() === city.toLowerCase());
+    if (!cityPrice) {
+        throw new Error(`Price not found for city: ${city}`);
+    }
+
+    return cityPrice.price;
+};
+
+//------------------------------------------------
+
 export const vehicleService = {
     createVehicle,
     getAllVehicles,
@@ -33,4 +51,5 @@ export const vehicleService = {
     updateVehicle,
     deleteVehicle,
     getVehiclesByBrandId,
+    getPriceByCity,  // ✅ Expose new method
 };

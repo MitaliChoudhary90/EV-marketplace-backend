@@ -1,32 +1,27 @@
 import { Schema, model } from 'mongoose';
 
 const VehicleSchema = new Schema({
+    name: { type: String, required: true },
     brandId: { type: Schema.Types.ObjectId, ref: 'Brand', required: true },
-    modelName: { type: String, required: true },
-    variant: { type: String, required: true },
-    price: { type: Number, required: true },
-    colors: [String],
+    bodyType: String,
+    fuelTypes: [String],
+    transmissionTypes: [String],
     features: [String],
-    brochures: [String],   // URLs to brochures
-    videos: [String],      // URLs to videos
-    images: [String],
-    insertedDate: { type: Number },
-    updatedDate: { type: Number }
+    brochureUrls: [String],
+    mediaUrls: [String],
+    insert_date: Number,
+    update_date: Number
 });
 
-// Pre-hooks to handle 13-digit epoch timestamps
 VehicleSchema.pre('save', function (next) {
-    const currentEpoch = Date.now();
-    if (!this.insertedDate) {
-        this.insertedDate = currentEpoch;
-    }
-    this.updatedDate = currentEpoch;
+    const now = Date.now();
+    if (!this.insert_date) this.insert_date = now;
+    this.update_date = now;
     next();
 });
 
 VehicleSchema.pre('findOneAndUpdate', function (next) {
-    const currentEpoch = Date.now();
-    this.set({ updatedDate: currentEpoch });
+    this.set({ update_date: Date.now() });
     next();
 });
 

@@ -8,22 +8,22 @@ const DealerSchema = new Schema({
     contactInfo: { type: ContactInfoSchema },
     status: { type: String, enum: ['active', 'suspended'], default: 'active' },
     performance: { type: PerformanceSchema },
-    insertedDate: { type: Number },
-    updatedDate: { type: Number }
+    insert_date: { type: Number },
+    update_date: { type: Number }
 });
 
 DealerSchema.pre('save', function (next) {
     const currentEpoch = Date.now(); // 13-digit milliseconds
-    if (!this.insertedDate) {
-        this.insertedDate = currentEpoch;
+    if (!this.insert_date) {
+        this.insert_date = currentEpoch;
     }
-    this.updatedDate = currentEpoch;
+    this.update_date = currentEpoch;
     next();
 });
 
 DealerSchema.pre('findOneAndUpdate', function (next) {
     const currentEpoch = Date.now();
-    this.set({ updatedDate: currentEpoch });
+    this.set({ update_date: currentEpoch });
     next();
 });
 

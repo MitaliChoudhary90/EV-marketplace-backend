@@ -1,15 +1,29 @@
-// lead.model.js
 import { Schema, model } from 'mongoose';
 
 const LeadSchema = new Schema({
-    userName: { type: String, required: true },
-    userPhone: { type: String, required: true },
-    city: { type: String, required: true },
-    interestedIn: { type: String, required: true },
-    leadType: { type: String, enum: ['quote', 'testDrive'], required: true },
-    assignedDealer: { type: Schema.Types.ObjectId, ref: 'Dealer' },
-    status: { type: String, enum: ['new', 'followed-up', 'converted', 'closed'], default: 'new' },
-    createdAt: { type: Date, default: Date.now }
+    customerName: String,
+    phone: String,
+    email: String,
+    vehicleId: { type: Schema.Types.ObjectId, ref: 'Vehicle' },
+    variantId: { type: Schema.Types.ObjectId, ref: 'Variant' },
+    dealerId: { type: Schema.Types.ObjectId, ref: 'Dealer' },
+    brandId: { type: Schema.Types.ObjectId, ref: 'Brand' },
+    inquiryType: { type: String, enum: ['Test Drive', 'Quote', 'Loan Inquiry'] },
+    status: { type: String, enum: ['New', 'Contacted', 'Closed'], default: 'New' },
+    insert_date: Number,
+    update_date: Number
+});
+
+LeadSchema.pre('save', function (next) {
+    const now = Date.now();
+    if (!this.insert_date) this.insert_date = now;
+    this.update_date = now;
+    next();
+});
+
+LeadSchema.pre('findOneAndUpdate', function (next) {
+    this.set({ update_date: Date.now() });
+    next();
 });
 
 export default model('Lead', LeadSchema);

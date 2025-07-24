@@ -1,17 +1,25 @@
-import { userService } from './user.service.js';
 import { brandService } from './brand.service.js';
 import { dealerService } from './dealer.service.js';
 import { vehicleService } from './vehicle.service.js';
+import { variantService } from './variant.service.js';
 import { leadService } from './lead.service.js';
+import { offerService } from './offer.service.js';
+import { inventoryService } from './inventory.service.js';
+import { analyticsService } from './analytics.service.js';
 import { reportService } from './report.service.js';
-import { analyticsService } from './analytics.service.js'; 
+import { userService } from './user.service.js';
+import { cityPriceService} from './cityPrice.service.js';
 
 export default {
-  user: userService,
-  brand: brandService,
-  dealer: dealerService,
-  vehicle: vehicleService,
-  lead: leadService,
-  report: reportService,
-  analytics: analyticsService,
+    user: userService,
+    brand: brandService,
+    dealer: dealerService,
+    vehicle: vehicleService,
+    variant: variantService,
+    lead: leadService,
+    offer: offerService,
+    inventory: inventoryService,
+    analytics: analyticsService,
+    report: reportService,
+    cityPrice: cityPriceService
 };
