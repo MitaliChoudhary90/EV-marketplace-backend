@@ -14,14 +14,30 @@ import {
   review as Review,
 } from '../models/index.js';
 
-/* -------------------------------------------------------------------------- */
-/*                                   CRUD                                     */
-/* -------------------------------------------------------------------------- */
+const createVehicle = async (data) => {
+  const name = data.name?.trim();
+  const brandId = data.brandId;
 
-const createVehicle = async (vehicleData) => {
-  const vehicle = await Vehicle.create(vehicleData);
-  return vehicle.populate('brandId');
+  if (!name || !brandId) {
+    throw Object.assign(new Error('Vehicle name and brandId are required'), { statusCode: 400 });
+  }
+
+  if (!ObjectId.isValid(brandId)) {
+    throw Object.assign(new Error('Invalid brandId format'), { statusCode: 400 });
+  }
+
+  const existingVehicle = await Vehicle.findOne({ name, brandId });
+  if (existingVehicle) {
+    throw Object.assign(new Error('Vehicle with this name already exists for the brand'), { statusCode: 409 });
+  }
+
+  const vehicle = new Vehicle(data);
+  const savedVehicle = await vehicle.save();
+  await savedVehicle.populate('brandId');
+
+  return savedVehicle;
 };
+
 
 const getAllVehicles = async (query = {}) => {
   return Vehicle.find(query).populate('brandId').lean();

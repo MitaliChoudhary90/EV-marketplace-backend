@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { vehicleController } from '../controllers/vehicle.controller.js';
+import { vehicleUpload } from '../middlewares/multerConfig.js';
 
 const router = Router();
 
@@ -13,7 +14,9 @@ router.get('/filter', vehicleController.filterVehicles);
 router.post('/compare', vehicleController.compareVehicles);
 
 // ---------- CRUD ----------
-router.post('/', vehicleController.createVehicle);
+// Add multer middleware to handle image upload on create route
+router.post('/create', vehicleUpload, vehicleController.createVehicle);
+
 router.get('/list', vehicleController.getAllVehicles);
 router.get('/brand/:brandId', vehicleController.getVehiclesByBrandId);
 router.get('/:id', vehicleController.getVehicleById);

@@ -2,14 +2,33 @@ import services from '../services/index.js';
 
 /* ------------------------------- CRUD ------------------------------------ */
 
+import qs from 'qs';
+
 const createVehicle = async (req, res, next) => {
     try {
-        const vehicle = await services.vehicle.createVehicle(req.body);
-        res.status(201).json({ success: true, message: 'Vehicle created', data: vehicle });
-    } catch (err) {
-        next(err);
+      // Parse form fields into nested object (handles bracket notation)
+      const vehicleData = qs.parse(req.body);
+  
+      // Attach uploaded images if any
+      if (req.files && req.files.length > 0) {
+        vehicleData.images = req.files.map((file, index) => ({
+          url: `/uploads/vehicles/${file.filename}`, // Adjust this if you serve uploads differently
+          isPrimary: index === 0,
+          label: file.originalname,
+        }));
+      }
+  
+      const createdVehicle = await services.vehicle.createVehicle(vehicleData);
+  
+      res.status(201).json({ success: true, data: createdVehicle });
+    } catch (error) {
+      next(error);
     }
-};
+  };
+
+
+  
+  
 
 const getAllVehicles = async (req, res, next) => {
     try {
