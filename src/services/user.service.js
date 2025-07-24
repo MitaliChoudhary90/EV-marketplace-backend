@@ -69,9 +69,38 @@ const createSubAdmin = async (data, creatorId) => {
 };
 
 // ✅ Get All Users
-const getAllUsers = async () => {
-  return await User.find();
+
+// services/user.service.js
+
+const getAllUsers = async (search = '', page = 1, limit = 10) => {
+  const query = {
+    $or: [
+      { name: { $regex: search, $options: 'i' } },
+      { email: { $regex: search, $options: 'i' } },
+      { role: { $regex: search, $options: 'i' } },
+    ],
+  };
+
+  // Only add phone regex if `search` is numeric
+  if (!isNaN(search)) {
+    query.$or.push({
+      phone: Number(search) // ✅ Cast search to Number for numeric fields
+    });
+  }
+
+  const skip = (parseInt(page) - 1) * parseInt(limit);
+  const users = await User.find(query)
+    .skip(skip)
+    .limit(parseInt(limit))
+    .sort({ insert_date: -1 });
+
+  const total = await User.countDocuments(query);
+
+  return { users, total };
 };
+
+
+
 
 // ✅ Get Single User
 const getUserById = async (id) => {
@@ -155,9 +184,39 @@ const loginUser = async (email, password, metadata = {}) => {
 };
 
 // ✅ Login History
-const getLoginHistory = async (userId) => {
-  return await LoginHistory.find({ userId }).sort({ loginTime: -1 });
+const getLoginHistory = async ({ userId, search, page, limit, from, to }) => {
+  const query = { userId };
+
+  if (search) {
+    const regex = new RegExp(search, 'i');
+    query.data = regex; // or query.$or = [...] if using other fields
+  }
+
+  if (from || to) {
+    query.loginTime = {};
+    if (from) query.loginTime.$gte = new Date(from);
+    if (to) query.loginTime.$lte = new Date(to);
+  }
+
+  const skip = (page - 1) * limit;
+
+  const [data, total] = await Promise.all([
+    LoginHistory.find(query)
+      .sort({ loginTime: -1 })
+      .skip(skip)
+      .limit(limit),
+    LoginHistory.countDocuments(query),
+  ]);
+
+  return {
+    total,
+    page,
+    limit,
+    data,
+  };
 };
+
+
 
 // ✅ Export All
 export const userService = {

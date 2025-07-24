@@ -13,12 +13,12 @@ router.post('/login', userController.loginUser);
 
 // Protected/Admin routes
 router.get('/', userController.getUsers);
+router.get('/login-history',userValidate , userController.getLoginHistory);
 router.get('/:id', userController.getUser);
-router.put('/:id', validate(updateUserSchema), userController.updateUser);
+router.put('/update', validate(updateUserSchema), userController.updateUser);
 router.delete('/:id', userController.deleteUser);
 
 router.post('/create-sub-admin', userValidate, requireRole(['admin']), userController.createSubAdmin);
-router.get('/login-history',userValidate, requireRole(['admin']) , userController.getLoginHistory);
 router.get('/me', userValidate, userController.getCurrentUser);
 
 export default router;

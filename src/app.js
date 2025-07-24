@@ -15,7 +15,10 @@ const app = express();
 connectDB();
 
 // Middlewares
-app.use(cors()); // Enable CORS
+app.use(cors({
+    origin: 'http://localhost:5173', // React app origin
+    credentials: true,              // Allow cookies to be sent
+  }));
 app.use(express.json());
 app.use(cookieParser());
 app.use(express.urlencoded({ extended: true }));
