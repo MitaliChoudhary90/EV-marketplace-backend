@@ -1,3 +1,4 @@
+import {reviewController} from './review.controller.js';
 import { userController } from './user.controller.js';
 import { brandController } from './brand.controller.js';
 import { dealerController } from './dealer.controller.js';
@@ -21,5 +22,6 @@ export default {
   lead: leadController,
   analytics: analyticsController,
   report: reportController,
-  cityPrice: cityPriceController
+  cityPrice: cityPriceController,
+  review:reviewController,
 };

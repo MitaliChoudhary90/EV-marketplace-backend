@@ -1,3 +1,4 @@
+import {reviewService} from './review.service.js';
 import { brandService } from './brand.service.js';
 import { dealerService } from './dealer.service.js';
 import { vehicleService } from './vehicle.service.js';
@@ -11,15 +12,16 @@ import { userService } from './user.service.js';
 import { cityPriceService} from './cityPrice.service.js';
 
 export default {
-    user: userService,
-    brand: brandService,
-    dealer: dealerService,
-    vehicle: vehicleService,
-    variant: variantService,
-    lead: leadService,
-    offer: offerService,
-    inventory: inventoryService,
-    analytics: analyticsService,
-    report: reportService,
-    cityPrice: cityPriceService
+  user: userService,
+  brand: brandService,
+  dealer: dealerService,
+  vehicle: vehicleService,
+  variant: variantService,
+  lead: leadService,
+  offer: offerService,
+  inventory: inventoryService,
+  analytics: analyticsService,
+  report: reportService,
+  cityPrice: cityPriceService,
+  review:reviewService
 };

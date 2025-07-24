@@ -1,5 +1,7 @@
 import services from '../services/index.js';
 
+/* ------------------------------- CRUD ------------------------------------ */
+
 const createVehicle = async (req, res, next) => {
     try {
         const vehicle = await services.vehicle.createVehicle(req.body);
@@ -63,29 +65,198 @@ const getVehiclesByBrandId = async (req, res, next) => {
     }
 };
 
-// ✅ New: Get price by city
-const getVehiclePriceByCity = async (req, res, next) => {
+/* ----------------------- Price Range Recalc ------------------------------- */
+
+const recalcVehiclePriceRange = async (req, res, next) => {
     try {
-        const { id } = req.params; // vehicle ID
-        const { city } = req.query;
-
-        if (!city) {
-            return res.status(400).json({ success: false, message: 'City is required as query param' });
-        }
-
-        const price = await services.vehicle.getPriceByCity(id, city);
-        res.status(200).json({ success: true, data: { city, price } });
+        const data = await services.vehicle.recalcVehiclePriceRange(req.params.id);
+        res.status(200).json({ success: true, message: 'Price range recalculated', data });
     } catch (err) {
         next(err);
     }
 };
 
+/* ----------------------------- Variants ----------------------------------- */
+
+const getVariantsByVehicle = async (req, res, next) => {
+    try {
+        const variants = await services.vehicle.getVariantsByVehicle(req.params.id);
+        res.status(200).json({ success: true, data: variants });
+    } catch (err) {
+        next(err);
+    }
+};
+
+/* ---------------------------- City Prices --------------------------------- */
+
+const getCityPricesForVehicle = async (req, res, next) => {
+    try {
+        const { city } = req.query;
+        const prices = await services.vehicle.getCityPricesForVehicle(req.params.id, city);
+        res.status(200).json({ success: true, data: prices });
+    } catch (err) {
+        next(err);
+    }
+};
+
+const getCheapestCityPriceForVehicle = async (req, res, next) => {
+    try {
+        const { city } = req.query;
+        const cheapest = await services.vehicle.getCheapestCityPriceForVehicle(req.params.id, city);
+        res.status(200).json({ success: true, data: cheapest });
+    } catch (err) {
+        next(err);
+    }
+};
+
+/* ------------------------------- Offers ----------------------------------- */
+
+const getOffersForVehicle = async (req, res, next) => {
+    try {
+        const offers = await services.vehicle.getOffersForVehicle(req.params.id);
+        res.status(200).json({ success: true, data: offers });
+    } catch (err) {
+        next(err);
+    }
+};
+
+/* ------------------------ Dealers / Inventory ----------------------------- */
+
+const getDealersWithStockForVehicle = async (req, res, next) => {
+    try {
+        const { city } = req.query;
+        const dealers = await services.vehicle.getDealersWithStockForVehicle(req.params.id, city);
+        res.status(200).json({ success: true, data: dealers });
+    } catch (err) {
+        next(err);
+    }
+};
+
+/* -------------------------------- Leads ----------------------------------- */
+
+const getLeadsForVehicle = async (req, res, next) => {
+    try {
+        const leads = await services.vehicle.getLeadsForVehicle(req.params.id);
+        res.status(200).json({ success: true, data: leads });
+    } catch (err) {
+        next(err);
+    }
+};
+
+/* ------------------------------- Analytics -------------------------------- */
+
+const getVehicleAnalytics = async (req, res, next) => {
+    try {
+        const analytics = await services.vehicle.getVehicleAnalytics(req.params.id);
+        res.status(200).json({ success: true, data: analytics });
+    } catch (err) {
+        next(err);
+    }
+};
+
+const incrementVehiclePopularity = async (req, res, next) => {
+    try {
+        const { field = 'views', inc = 1 } = req.body;
+        const vehicle = await services.vehicle.incrementVehiclePopularity(req.params.id, field, inc);
+        res.status(200).json({ success: true, message: 'Popularity incremented', data: vehicle });
+    } catch (err) {
+        next(err);
+    }
+};
+
+/* -------------------------------- Reviews --------------------------------- */
+
+const getVehicleReviews = async (req, res, next) => {
+    try {
+        const reviews = await services.vehicle.getVehicleReviews(req.params.id);
+        res.status(200).json({ success: true, data: reviews });
+    } catch (err) {
+        next(err);
+    }
+};
+
+const getVehicleRatingAggregate = async (req, res, next) => {
+    try {
+        const data = await services.vehicle.getVehicleRatingAggregate(req.params.id);
+        res.status(200).json({ success: true, data });
+    } catch (err) {
+        next(err);
+    }
+};
+
+const updateVehicleRatingAggregate = async (req, res, next) => {
+    try {
+        const data = await services.vehicle.updateVehicleRatingAggregate(req.params.id);
+        res.status(200).json({ success: true, message: 'Rating aggregate recalculated', data });
+    } catch (err) {
+        next(err);
+    }
+};
+
+/* ---------------------------- Search / Filter / Compare ------------------- */
+
+const searchVehicles = async (req, res, next) => {
+    try {
+        const { keyword } = req.query;
+        const data = await services.vehicle.searchVehicles(keyword);
+        res.status(200).json({ success: true, data });
+    } catch (err) {
+        next(err);
+    }
+};
+
+const filterVehicles = async (req, res, next) => {
+    try {
+        const data = await services.vehicle.filterVehicles(req.query);
+        res.status(200).json({ success: true, data });
+    } catch (err) {
+        next(err);
+    }
+};
+
+const compareVehicles = async (req, res, next) => {
+    try {
+        const { vehicleIds } = req.body;
+        const data = await services.vehicle.compareVehicles(vehicleIds || []);
+        res.status(200).json({ success: true, data });
+    } catch (err) {
+        next(err);
+    }
+};
+
+/* ----------------------------- Export ------------------------------------ */
+
 export const vehicleController = {
+    // CRUD
     createVehicle,
     getAllVehicles,
     getVehicleById,
     updateVehicle,
     deleteVehicle,
     getVehiclesByBrandId,
-    getVehiclePriceByCity,  // ✅ New export
+
+    // Variants / City Prices / Offers
+    getVariantsByVehicle,
+    getCityPricesForVehicle,
+    getCheapestCityPriceForVehicle,
+    getOffersForVehicle,
+
+    // Price Range
+    recalcVehiclePriceRange,
+
+    // Dealers / Leads / Analytics
+    getDealersWithStockForVehicle,
+    getLeadsForVehicle,
+    getVehicleAnalytics,
+    incrementVehiclePopularity,
+
+    // Reviews
+    getVehicleReviews,
+    getVehicleRatingAggregate,
+    updateVehicleRatingAggregate,
+
+    // Search / Filter / Compare
+    searchVehicles,
+    filterVehicles,
+    compareVehicles,
 };
