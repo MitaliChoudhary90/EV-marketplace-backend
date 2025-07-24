@@ -167,9 +167,17 @@ const getReports = async (brandId) => await Report.find({ brandId });
 
 // ======= Search & Compare =======
 
+
+
 const searchBrandByName = async (keyword) => {
-    return await Brand.find({ name: new RegExp(keyword, 'i') });
+    const safeKeyword = keyword?.trim(); // removes any trailing/leading spaces
+    return await Brand.find({
+        name: { $regex: safeKeyword, $options: 'i' } // case-insensitive partial match
+    });
 };
+
+
+
 
 const searchVehicleByKeyword = async (brandId, keyword) => {
     return await Vehicle.find({

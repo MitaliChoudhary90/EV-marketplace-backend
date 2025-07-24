@@ -1,3 +1,4 @@
+import reviewRoutes from './review.route.js';
 import cityPriceRoutes from './cityPrice.route.js';
 import offerRoutes from './offer.route.js';
 import inventoryRoutes from './inventory.route.js';

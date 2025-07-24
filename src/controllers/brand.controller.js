@@ -54,7 +54,7 @@ const deleteBrand = async (req, res) => {
 
 const createDealerForBrand = async (req, res) => {
     try {
-        const brandId = req.params.id;
+        const brandId = req.params.brandId; // ✅ Match this with route param
         const dealerData = req.body;
         const data = await brandService.createDealerForBrand(brandId, dealerData);
         res.status(201).json({ message: 'Dealer created for brand', data });
@@ -63,9 +63,10 @@ const createDealerForBrand = async (req, res) => {
     }
 };
 
+
 const getBrandDealers = async (req, res) => {
     try {
-        const data = await brandService.getDealers(req.params.id);
+        const data = await brandService.getDealers(req.params.brandId);
         res.json({ data });
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -75,7 +76,7 @@ const getBrandDealers = async (req, res) => {
 const getBrandDealersByLocation = async (req, res) => {
     try {
         const { city, pincode } = req.query;
-        const data = await brandService.getDealersByLocation(req.params.id, city, pincode);
+        const data = await brandService.getDealersByLocation(req.params.brandId, city, pincode);
         res.json({ data });
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -215,6 +216,7 @@ const searchBrandByName = async (req, res) => {
     try {
         const { keyword } = req.query;
         const data = await brandService.searchBrandByName(keyword);
+        console.log('Result:', data);
         res.json({ data });
     } catch (err) {
         res.status(400).json({ error: err.message });
@@ -226,6 +228,7 @@ const searchVehicleByKeyword = async (req, res) => {
         const { keyword } = req.query;
         const brandId = req.params.id;
         const data = await brandService.searchVehicleByKeyword(brandId, keyword);
+
         res.json({ data });
     } catch (err) {
         res.status(400).json({ error: err.message });

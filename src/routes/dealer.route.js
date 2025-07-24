@@ -3,6 +3,7 @@ import { dealerController } from '../controllers/dealer.controller.js';
 
 const router = Router();
 
+// ===== Basic Dealer CRUD =====
 router.post('/', dealerController.createDealer);
 router.get('/', dealerController.getAllDealers);
 router.get('/:id', dealerController.getDealerById);
@@ -11,5 +12,34 @@ router.delete('/:id', dealerController.deleteDealer);
 
 // Get all dealers for a brand
 router.get('/brand/:brandId', dealerController.getDealersByBrandId);
+
+// ===== Dealer Inventory =====
+router.get('/:dealerId/inventory', dealerController.getDealerInventory);
+router.post('/:dealerId/inventory', dealerController.addInventoryForDealer);
+router.put('/inventory/:inventoryId', dealerController.updateDealerInventory);
+
+// ===== Dealer Offers =====
+router.get('/:dealerId/offers', dealerController.getDealerOffers);
+router.post('/:dealerId/offers', dealerController.addOfferForDealer);
+router.put('/offers/:offerId', dealerController.updateDealerOffer);
+
+// ===== Dealer Leads =====
+router.get('/:dealerId/leads', dealerController.getDealerLeads);
+router.put('/leads/:leadId/status', dealerController.updateDealerLeadStatus);
+
+// ===== Dealer Performance =====
+router.get('/:dealerId/performance', dealerController.getDealerPerformanceMetrics);
+router.put('/:dealerId/performance', dealerController.updateDealerPerformanceMetrics);
+
+// ===== City Pricing =====
+router.get('/:dealerId/city-pricing', dealerController.getDealerCityPrices);
+router.post('/:dealerId/city-pricing', dealerController.setDealerCityPrice);
+
+// ===== Reports & Feedback =====
+router.get('/:dealerId/reports', dealerController.getDealerReports);
+router.post('/feedback', dealerController.addDealerFeedback);
+
+// ===== Dashboard Summary =====
+router.get('/:dealerId/summary', dealerController.getDealerDashboardSummary);
 
 export default router;
