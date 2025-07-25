@@ -25,5 +25,6 @@ export default {
   report: reportService,
   cityPrice: cityPriceService,
   review:reviewService,
-  admin: AdminService
-};;
+  admin: AdminService,
+  brandService: brandService
+};;;

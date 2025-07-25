@@ -19,6 +19,4 @@ export {
 
 
 
-export default {
-  admin,
-};
+

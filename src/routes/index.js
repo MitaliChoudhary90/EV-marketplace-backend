@@ -22,6 +22,7 @@ router.use('/leads', leadRoutes);
 router.use('/analytics', analyticsRoutes);
 router.use('/reports', reportRoutes);
 router.use('/admin', adminRouter);
+router.use('/brand', brandRoutes);
 
 router.use('/users', userRoutes);
         
