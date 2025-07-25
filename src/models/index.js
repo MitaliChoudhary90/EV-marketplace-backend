@@ -1,3 +1,4 @@
+import admin from './admin.model.js';
 import review from './review.model.js';
 import report from './report.model.js';
 import analytics from './analytics.model.js';
@@ -17,3 +18,7 @@ export {
 }
 
 
+
+export default {
+  admin,
+};

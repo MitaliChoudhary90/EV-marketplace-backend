@@ -7,7 +7,8 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "nodemon src/server.js",
-    "module": "node scripts/generate-module.js"
+    "module": "node scripts/generate-module.js",
+    "superadmin": "node src/scripts/createSuperAdmin.js"
   },
   "repository": {
     "type": "git",

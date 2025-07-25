@@ -1,3 +1,4 @@
+import admin from './admin.controller.js';
 import {reviewController} from './review.controller.js';
 import { userController } from './user.controller.js';
 import { brandController } from './brand.controller.js';
@@ -24,4 +25,5 @@ export default {
   report: reportController,
   cityPrice: cityPriceController,
   review:reviewController,
-};
+  admin,
+};;

@@ -40,12 +40,6 @@ const userSchema = new Schema(
       required: true,
     },
 
-    dashboardAccess: [
-      {
-        type: String,
-        enum: ['sub-admin', 'dealer', 'brand', 'finance', 'user'],
-      },
-    ],
 
     status: {
       type: String,
@@ -55,7 +49,7 @@ const userSchema = new Schema(
 
     assignedBy: {
       type: Schema.Types.ObjectId,
-      ref: 'User',
+      ref: 'Admin',
     },
 
     insert_date: {
@@ -69,12 +63,12 @@ const userSchema = new Schema(
 
     insert_by: {
       type: Schema.Types.ObjectId,
-      ref: 'User',
+      ref: 'Admin',
     },
 
     update_by: {
       type: Schema.Types.ObjectId,
-      ref: 'User',
+      ref: 'Admin',
     },
   },
   {
@@ -83,19 +77,25 @@ const userSchema = new Schema(
 );
 
 userSchema.pre('save', async function (next) {
-  if (this.isModified('password')) {
-    try {
-      this.password = await bcrypt.hash(this.password, 10);
-    } catch (err) {
-      return next(err);
+  try {
+    if (this.isModified('email')) {
+      this.email = this.email.toLowerCase();
     }
-  }
 
-  this.update_date = Date.now();
-  next();
+    if (this.isModified('password') || this.isNew) {
+      this.password = await bcrypt.hash(this.password, 10);
+    }
+
+    next();
+  } catch (err) {
+    next(err);
+  }
 });
 
 userSchema.methods.comparePassword = async function (candidatePassword) {
+  if (!this.password) {
+    throw new Error('Password not selected in query');
+  }
   return await bcrypt.compare(candidatePassword, this.password);
 };
 

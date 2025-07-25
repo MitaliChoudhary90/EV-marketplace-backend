@@ -8,11 +8,12 @@ const router = Router();
 // Public routes
 router.post('/register', validate(createUserSchema), userController.createUser);
 router.post('/login', userController.loginUser); 
+router.post('/superadmin/login', userController.superAdminLogin); // Super Admin Login
 
 
 
 // Protected/Admin routes
-router.get('/', userController.getUsers);
+router.get('/',  userValidate ,requireRole(['superadmin']), userController.getUsers);
 router.get('/login-history',userValidate , userController.getLoginHistory);
 router.get('/:id', userController.getUser);
 router.put('/update', validate(updateUserSchema), userController.updateUser);

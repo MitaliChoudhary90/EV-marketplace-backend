@@ -4,7 +4,7 @@ import { userService } from '../services/user.service.js';
 const createUser = async (req, res, next) => {
   try {
     const creatorId = req.user?._id || null;
-    const user = await userService.createUser(req.body, creatorId);
+    const user = await userService.register(req.body, creatorId);
     res.status(201).json({ success: true, message: 'User created', data: user });
   } catch (error) {
     next(error);
@@ -21,6 +21,42 @@ const createSubAdmin = async (req, res, next) => {
     next(error);
   }
 };
+
+export const superAdminLogin = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    const metadata = {
+      ip: req.ip || req.headers['x-forwarded-for'] || 'unknown',
+      userAgent: req.headers['user-agent'] || 'unknown',
+    };
+
+    const result = await userService.superAdminLogin(email, password, metadata);
+
+    // Set cookie with token from result.token
+    res.cookie('token', result.token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'Lax',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
+    res.status(200).json({
+      success: true,
+      message: result.message,
+      user: result.user,
+    });
+  } catch (err) {
+    const status = err.statusCode || 500;
+    res.status(status).json({
+      success: false,
+      message: err.message || 'Something went wrong',
+    });
+  }
+};
+
+
+
 
 // ✅ User Login
 const loginUser = async (req, res, next) => {
@@ -190,5 +226,7 @@ export const userController = {
   updateUser,
   deleteUser,
   getLoginHistory,
-  getCurrentUser
+  getCurrentUser,
+  superAdminLogin
+
 };

@@ -1,0 +1,57 @@
+// src/routes/admin.routes.js
+
+import { Router } from 'express';
+import * as AdminController from '../controllers/admin.controller.js';
+import { validate } from '../middlewares/validate.middleware.js';
+// import { createAdminSchema, updateAdminSchema } from '../validators/index.js';
+import { userValidate, requireRole } from '../middlewares/auth.middleware.js';
+
+const router = Router();
+
+// ======================
+// ✅ Admin Routes (Protected)
+// ======================
+
+// Create Admin (only superadmin can do this)
+router.post(
+  '/',
+  userValidate,
+  requireRole(['superadmin']),
+//   validate(createAdminSchema),
+  AdminController.createAdmin
+);
+
+// Get all Admins (only superadmin)
+router.get(
+  '/',
+  userValidate,
+  requireRole(['superadmin']),
+  AdminController.getAdmins
+);
+
+// Get a single Admin by ID (only superadmin)
+router.get(
+  '/:id',
+  userValidate,
+  requireRole(['superadmin']),
+  AdminController.getAdmin
+);
+
+// Update Admin (only superadmin)
+router.put(
+  '/:id',
+  userValidate,
+  requireRole(['superadmin']),
+//   validate(updateAdminSchema),
+  AdminController.updateAdmin
+);
+
+// Delete Admin (only superadmin)
+router.delete(
+  '/:id',
+  userValidate,
+  requireRole(['superadmin']),
+  AdminController.deleteAdmin
+);
+
+export default router;

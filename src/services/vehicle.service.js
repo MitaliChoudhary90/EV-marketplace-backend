@@ -75,9 +75,7 @@ const getVehiclesByBrandId = async (brandId) => {
   return Vehicle.find({ brandId }).populate('brandId').lean();
 };
 
-/* -------------------------------------------------------------------------- */
-/*                         Price Range Recalculation                          */
-/* -------------------------------------------------------------------------- */
+
 
 const recalcVehiclePriceRange = async (vehicleId) => {
   const agg = await Variant.aggregate([
@@ -101,17 +99,13 @@ const recalcVehiclePriceRange = async (vehicleId) => {
   return { min, max };
 };
 
-/* -------------------------------------------------------------------------- */
-/*                              Variants of Vehicle                           */
-/* -------------------------------------------------------------------------- */
+
 
 const getVariantsByVehicle = async (vehicleId) => {
   return Variant.find({ vehicleId }).sort({ exShowroomPrice: 1 }).lean();
 };
 
-/* -------------------------------------------------------------------------- */
-/*                           City Prices (Variant-Scoped)                     */
-/* -------------------------------------------------------------------------- */
+
 
 const getCityPricesForVehicle = async (vehicleId, city = null) => {
   const variants = await Variant.find({ vehicleId }, '_id').lean();
@@ -131,9 +125,6 @@ const getCheapestCityPriceForVehicle = async (vehicleId, city) => {
   return sorted[0];
 };
 
-/* -------------------------------------------------------------------------- */
-/*                                 Offers                                     */
-/* -------------------------------------------------------------------------- */
 
 const getOffersForVehicle = async (vehicleId) => {
   const vehicleLevelOffers = await Offer.find({
@@ -153,9 +144,6 @@ const getOffersForVehicle = async (vehicleId) => {
   return Array.from(map.values());
 };
 
-/* -------------------------------------------------------------------------- */
-/*                         Dealers Stocking Vehicle                           */
-/* -------------------------------------------------------------------------- */
 
 const getDealersWithStockForVehicle = async (vehicleId, city = null) => {
   const match = { vehicleId: new ObjectId(vehicleId), stock: { $gt: 0 } };
@@ -189,17 +177,11 @@ const getDealersWithStockForVehicle = async (vehicleId, city = null) => {
   ]);
 };
 
-/* -------------------------------------------------------------------------- */
-/*                                 Leads                                      */
-/* -------------------------------------------------------------------------- */
 
 const getLeadsForVehicle = async (vehicleId) => {
   return Lead.find({ vehicleId }).populate('dealerId userId').lean();
 };
 
-/* -------------------------------------------------------------------------- */
-/*                                Analytics                                   */
-/* -------------------------------------------------------------------------- */
 
 const getVehicleAnalytics = async (vehicleId) => {
   return Analytics.findOne({ vehicleId }).lean();
@@ -216,9 +198,7 @@ const incrementVehiclePopularity = async (vehicleId, field = 'views', inc = 1) =
   ).lean();
 };
 
-/* -------------------------------------------------------------------------- */
-/*                                 Reviews                                    */
-/* -------------------------------------------------------------------------- */
+
 
 const getVehicleReviews = async (vehicleId) => {
   return Review.find({ vehicleId }).lean();
@@ -244,9 +224,7 @@ const updateVehicleRatingAggregate = async (vehicleId) => {
   return { avg, count };
 };
 
-/* -------------------------------------------------------------------------- */
-/*                             Search & Filter                                */
-/* -------------------------------------------------------------------------- */
+
 
 const searchVehicles = async (keyword) => {
   const kw = keyword?.trim();
