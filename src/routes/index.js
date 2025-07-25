@@ -14,6 +14,8 @@ import express from 'express';
 import userRoutes from './user.route.js';
 import adminRouter from './admin.route.js';
 
+
+
 const router = express.Router();
 router.use('/brands', brandRoutes);
 router.use('/dealers', dealerRoutes);
@@ -23,6 +25,8 @@ router.use('/analytics', analyticsRoutes);
 router.use('/reports', reportRoutes);
 router.use('/admin', adminRouter);
 router.use('/brand', brandRoutes);
+router.use('/dealer', dealerRoutes);
+
 
 router.use('/users', userRoutes);
         

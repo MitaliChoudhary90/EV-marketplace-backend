@@ -1,3 +1,4 @@
+import dealer-admin from './dealer-admin.controller.js';
 import brand-admin from './brand-admin.controller.js';
 import admin from './admin.controller.js';
 import {reviewController} from './review.controller.js';
@@ -28,4 +29,5 @@ export default {
   review:reviewController,
   admin,
   brand-admin,
-};;;
+  dealer-admin,
+};;;;
