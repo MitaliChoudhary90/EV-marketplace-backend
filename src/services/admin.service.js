@@ -11,14 +11,41 @@ const createAdmin = async (adminData) => {
   const newAdmin = new Admin(adminData);
   return await newAdmin.save();
 };
+const getAllAdmins = async ({ page = 1, limit = 10, search = '' }) => {
+  const query = {};
 
-const getAllAdmins = async () => {
-  const admins = await Admin.find().select('-password');
+  if (search) {
+    query.$or = [
+      { name: { $regex: search, $options: 'i' } },
+      { email: { $regex: search, $options: 'i' } },
+      { phone: { $regex: search, $options: 'i' } }
+    ];
+  }
+
+  const skip = (page - 1) * limit;
+
+  const [admins, total] = await Promise.all([
+    Admin.find(query)
+      .select('-password')
+      .skip(skip)
+      .limit(parseInt(limit))
+      .sort({ insert_date: -1 }),
+    Admin.countDocuments(query),
+  ]);
+
   if (!admins || admins.length === 0) {
     throw new Error('No admins found.');
   }
-  return admins;
+
+  return {
+    total,
+    page: parseInt(page),
+    limit: parseInt(limit),
+    admins,
+    totalPages: Math.ceil(total / limit),
+  };
 };
+
 
 const getAdminById = async (id) => {
   const admin = await Admin.findById(id).select('-password');

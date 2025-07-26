@@ -1,7 +1,7 @@
 // src/controllers/admin.controller.js
 import  {AdminService} from '../services/admin.service.js';
 
-export const createAdmin = async (req, res) => {
+ const createAdmin = async (req, res) => {
   try {
     const admin = await AdminService.createAdmin(req.body);
     res.status(201).json({ success: true, data: admin });
@@ -10,16 +10,18 @@ export const createAdmin = async (req, res) => {
   }
 };
 
-export const getAdmins = async (req, res) => {
+ const getAllAdmins = async (req, res) => {
   try {
-    const admins = await AdminService.getAllAdmins();
-    res.json({ success: true, data: admins });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    const { page, limit, search } = req.query;
+    const result = await AdminService.getAllAdmins({ page, limit, search });
+    res.status(200).json({ success: true, data: result });
+  } catch (err) {
+    res.status(400).json({ success: false, message: err.message });
   }
 };
 
-export const getAdmin = async (req, res) => {
+
+ const getAdmin = async (req, res) => {
   try {
     const admin = await AdminService.getAdminById(req.params.id);
     if (!admin) return res.status(404).json({ success: false, message: 'Admin not found' });
@@ -29,9 +31,9 @@ export const getAdmin = async (req, res) => {
   }
 };
 
-export const updateAdmin = async (req, res) => {
+ const updateAdmin = async (req, res) => {
   try {
-    const updated = await AdminService.updateAdminById(req.params.id, req.body);
+    const updated = await AdminService.updateAdminById(req.query.id, req.body);
     if (!updated) return res.status(404).json({ success: false, message: 'Admin not found' });
     res.json({ success: true, data: updated });
   } catch (error) {
@@ -39,7 +41,7 @@ export const updateAdmin = async (req, res) => {
   }
 };
 
-export const deleteAdmin = async (req, res) => {
+ const deleteAdmin = async (req, res) => {
   try {
     const deleted = await AdminService.deleteAdminById(req.params.id);
     if (!deleted) return res.status(404).json({ success: false, message: 'Admin not found' });
@@ -48,3 +50,13 @@ export const deleteAdmin = async (req, res) => {
     res.status(500).json({ success: false, message: error.message });
   }
 };
+
+export  const  AdminController = {
+  createAdmin,
+  getAllAdmins,
+  getAdmin,
+  updateAdmin,
+  deleteAdmin
+
+
+}

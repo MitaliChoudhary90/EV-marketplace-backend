@@ -1,7 +1,7 @@
 // src/routes/admin.routes.js
 
 import { Router } from 'express';
-import * as AdminController from '../controllers/admin.controller.js';
+import { AdminController } from '../controllers/admin.controller.js';
 import { validate } from '../middlewares/validate.middleware.js';
 // import { createAdminSchema, updateAdminSchema } from '../validators/index.js';
 import { userValidate, requireRole } from '../middlewares/auth.middleware.js';
@@ -23,10 +23,10 @@ router.post(
 
 // Get all Admins (only superadmin)
 router.get(
-  '/',
+  '/list',
   userValidate,
   requireRole(['superadmin']),
-  AdminController.getAdmins
+  AdminController.getAllAdmins
 );
 
 // Get a single Admin by ID (only superadmin)
@@ -39,7 +39,7 @@ router.get(
 
 // Update Admin (only superadmin)
 router.put(
-  '/:id',
+  '/update',
   userValidate,
   requireRole(['superadmin']),
 //   validate(updateAdminSchema),
