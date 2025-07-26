@@ -14,7 +14,7 @@ const router = Router();
 
 // Create Admin (only superadmin can do this)
 router.post(
-  '/',
+  '/create',
   userValidate,
   requireRole(['superadmin']),
 //   validate(createAdminSchema),

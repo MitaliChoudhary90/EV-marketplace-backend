@@ -1,5 +1,5 @@
 // src/controllers/admin.controller.js
-import * as AdminService from '../services/admin.service.js';
+import  {AdminService} from '../services/admin.service.js';
 
 export const createAdmin = async (req, res) => {
   try {
