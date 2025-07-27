@@ -20,6 +20,29 @@ import  {AdminService} from '../services/admin.service.js';
   }
 };
 
+const updatePermissions = async (req, res) => {
+  try {
+    const { dashboardAccess } = req.body;
+
+    if (!Array.isArray(dashboardAccess)) {
+      return res.status(400).json({ success: false, message: 'dashboardAccess must be an array of strings.' });
+    }
+
+    const updatedAdmin = await AdminService.updateAdminById(req.query.id, {
+      dashboardAccess,
+    });
+
+    if (!updatedAdmin) {
+      return res.status(404).json({ success: false, message: 'Admin not found' });
+    }
+
+    res.status(200).json({ success: true, data: updatedAdmin });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+
 
  const getAdmin = async (req, res) => {
   try {
@@ -56,7 +79,9 @@ export  const  AdminController = {
   getAllAdmins,
   getAdmin,
   updateAdmin,
-  deleteAdmin
+  deleteAdmin,
+  updatePermissions,
+
 
 
 }

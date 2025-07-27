@@ -31,7 +31,6 @@ const adminSchema = new Schema(
 
     role: {
       type: String,
-      enum: ['subadmin'],
       default: 'subadmin',
     },
 
@@ -43,7 +42,7 @@ const adminSchema = new Schema(
     dashboardAccess: [
       {
         type: String,
-        enum: ['subadmin', 'dealer', 'brand'],
+       
       },
     ],
     assignedBy: {

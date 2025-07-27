@@ -105,6 +105,33 @@ const getAdminByEmail = async (email) => {
   return admin;
 };
 
+const updateAdminPermissions = async (id, { dashboardAccess, assignedBy }) => {
+  if (!Array.isArray(dashboardAccess)) {
+    throw new Error('dashboardAccess must be an array of strings.');
+  }
+
+  const admin = await Admin.findById(id);
+  if (!admin) {
+    throw new Error('Admin not found.');
+  }
+
+  admin.dashboardAccess = dashboardAccess;
+
+  if (assignedBy) {
+    const assigningAdmin = await Admin.findById(assignedBy);
+    if (!assigningAdmin) {
+      throw new Error('Assigning admin not found.');
+    }
+    admin.assignedBy = assignedBy;
+  }
+
+  admin.update_date = Date.now();
+
+  const updated = await admin.save();
+  return updated.toObject();
+};
+
+
 export const AdminService = {
   createAdmin,
   getAllAdmins,
@@ -112,4 +139,5 @@ export const AdminService = {
   updateAdminById,
   deleteAdminById,
   getAdminByEmail,
+  updateAdminPermissions
 };

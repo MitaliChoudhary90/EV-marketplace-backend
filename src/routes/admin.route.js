@@ -54,4 +54,6 @@ router.delete(
   AdminController.deleteAdmin
 );
 
+router.patch('/update/permissions',userValidate , requireRole(['superadmin']), AdminController.updatePermissions);
+
 export default router;
