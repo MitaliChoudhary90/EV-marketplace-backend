@@ -5,6 +5,7 @@ import offerRoutes from './offer.route.js';
 import inventoryRoutes from './inventory.route.js';
 import variantRoutes from './variant.route.js';
 import brandRoutes from './brand.route.js';
+import brandAdminRoutes from './brand-admin.route.js';
 import dealerRoutes from './dealer.route.js';
 import vehicleRoutes from './vehicle.route.js';
 import leadRoutes from './lead.route.js';
@@ -25,6 +26,7 @@ router.use('/analytics', analyticsRoutes);
 router.use('/reports', reportRoutes);
 router.use('/admin', adminRouter);
 router.use('/brand', brandRoutes);
+router.use('/brand/admin', brandAdminRoutes);
 router.use('/dealer', dealerRoutes);
 router.use('/variants', variantRoutes);
 

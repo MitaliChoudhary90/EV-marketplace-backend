@@ -1,7 +1,8 @@
 // src/models/brand.model.js
 import mongoose from 'mongoose';
+import bcrypt from 'bcryptjs';
 
-const brandSchema = new mongoose.Schema(
+const brandAminSchema = new mongoose.Schema(
   {
     name: {
       type: String,
@@ -23,14 +24,19 @@ const brandSchema = new mongoose.Schema(
       unique: true,
     },
 
-    logoUrl: {
-      type: String,
-    },
+    logoUrl: String,
 
     email: {
       type: String,
       trim: true,
       lowercase: true,
+      unique: true,
+    },
+
+    password: {
+      type: String,
+      required: true,
+      minlength: 6,
     },
 
     phone: {
@@ -40,15 +46,30 @@ const brandSchema = new mongoose.Schema(
       trim: true,
     },
 
-    website: {
-      type: String,
-      trim: true,
-    },
+    website: String,
 
     contactPerson: {
-      name: { type: String, trim: true },
-      email: { type: String, trim: true },
+      name: String,
+      email: String,
+      phone: String,
+    },
+
+    contactInfo: {
       phone: { type: String, trim: true },
+      email: { type: String, trim: true },
+      address: {
+        street: { type: String },
+        city: { type: String },
+        state: { type: String },
+        country: { type: String, default: 'India' },
+        zip: { type: String },
+      },
+    },
+
+    performance: {
+      topSpeed: { type: String },
+      acceleration: { type: String },
+      range: { type: String },
     },
 
     gstNumber: {
@@ -63,6 +84,10 @@ const brandSchema = new mongoose.Schema(
       trim: true,
       uppercase: true,
     },
+    role: {
+      type: String,
+      default: 'brandadmin',
+    },
 
     cinNumber: {
       type: String,
@@ -76,15 +101,15 @@ const brandSchema = new mongoose.Schema(
       uppercase: true,
     },
 
-    registrationDocUrls: [String], // list of PDF/image URLs
+    registrationDocUrls: [String],
 
     address: {
-      street: { type: String },
-      city: { type: String },
-      state: { type: String },
+      street: String,
+      city: String,
+      state: String,
       country: { type: String, default: 'India' },
-      pincode: { type: String },
-      landmark: { type: String },
+      pincode: String,
+      landmark: String,
     },
 
     category: {
@@ -116,9 +141,7 @@ const brandSchema = new mongoose.Schema(
       default: () => Date.now(),
     },
 
-    update_date: {
-      type: Number,
-    },
+    update_date: Number,
 
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
@@ -130,25 +153,15 @@ const brandSchema = new mongoose.Schema(
       ref: 'Admin',
     },
 
-    linkedAdmins: [
-      {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'Admin',
-      },
-    ],
+    linkedAdmins: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Admin' }],
 
-    assignedDealers: [
-      {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'Dealer',
-      },
-    ],
+    assignedDealers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Dealer' }],
 
-    productLines: [String], // e.g., ['SUV', 'Hatchback', 'EV']
+    productLines: [String],
 
     geoLocation: {
-      lat: { type: Number },
-      lng: { type: Number },
+      lat: Number,
+      lng: Number,
     },
 
     kycCompleted: {
@@ -162,9 +175,9 @@ const brandSchema = new mongoose.Schema(
     },
 
     bankDetails: {
-      accountNumber: { type: String },
-      ifscCode: { type: String },
-      bankName: { type: String },
+      accountNumber: String,
+      ifscCode: String,
+      bankName: String,
     },
   },
   {
@@ -172,5 +185,22 @@ const brandSchema = new mongoose.Schema(
   }
 );
 
-const Brand = mongoose.model('Brand', brandSchema);
-export default Brand;
+// ✅ Hash password before saving
+brandAminSchema.pre('save', async function (next) {
+  if (!this.isModified('password')) return next();
+  try {
+    const salt = await bcrypt.genSalt(10);
+    this.password = await bcrypt.hash(this.password, salt);
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ✅ Compare password method
+brandAminSchema.methods.comparePassword = async function (enteredPassword) {
+  return await bcrypt.compare(enteredPassword, this.password);
+};
+
+const brandAminSchemas= mongoose.model('adminBrand', brandAminSchema);
+export default brandAminSchemas;

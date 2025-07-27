@@ -1,6 +1,6 @@
 import {AdminService} from './admin.service.js';
 import {reviewService} from './review.service.js';
-import { brandService } from './brand.service.js';
+import { BrandAdminService } from './brand-admin.service.js';
 import { dealerService } from './dealer.service.js';
 import { vehicleService } from './vehicle.service.js';
 import { variantService } from './variant.service.js';
@@ -15,7 +15,6 @@ import { dealerAdminService } from './dealer-admin.service.js';
 
 export default {
   user: userService,
-  brand: brandService,
   dealer: dealerService,
   vehicle: vehicleService,
   variant: variantService,
@@ -27,6 +26,6 @@ export default {
   cityPrice: cityPriceService,
   review:reviewService,
   admin: AdminService,
-  brandService: brandService,
+  brandAdminService: BrandAdminService,
   dealerAdmin: dealerAdminService
 };
