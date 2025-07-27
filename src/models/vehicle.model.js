@@ -88,14 +88,9 @@ const VehicleSchema = new Schema({
     hexCode: { type: String }
   }],
 
-  // Media
-  images: [{
-    url: { type: String, required: true },
-    isPrimary: { type: Boolean, default: false },
-    label: { type: String }
-  }],
-  videos: [{ type: String }],
-  brochureUrls: [{ type: String }],
+    // Media
+    images: [String],
+    videos: [String],
 
   // User Interaction Metrics
   ratings: {
@@ -167,7 +162,7 @@ VehicleSchema.virtual('variants', {
 VehicleSchema.virtual('inventories', {
   ref: 'Inventory',
   localField: '_id',
-  foreignField: 'vehicleId'
+  foreignField: 'vehicleId',
 });
 
 // Hooks
