@@ -20,6 +20,8 @@ const VehicleSchema = new Schema({
     // Pricing
     startingPrice: { type: Number }, // Minimum price across all variants
     maxPrice: { type: Number },      // Maximum price across all variants
+    exShowroomMin: Number,
+    exShowroomMax: Number,
 
     // Timestamps
     insert_date: Number,

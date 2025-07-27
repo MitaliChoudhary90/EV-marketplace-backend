@@ -19,7 +19,7 @@ router.use('/vehicles', vehicleRoutes);
 router.use('/leads', leadRoutes);
 router.use('/analytics', analyticsRoutes);
 router.use('/reports', reportRoutes);
-
+router.use('/variants', variantRoutes);
 router.use('/users', userRoutes);
         
 export default router;

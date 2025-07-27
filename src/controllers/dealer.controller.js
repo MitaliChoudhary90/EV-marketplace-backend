@@ -1,9 +1,17 @@
+// src/controllers/dealer.controller.js
 import services from '../services/index.js';
+
+const { dealer: dealerService } = services;
+
+/* ----------------------------- small helpers ----------------------------- */
+const n = (v, d) => (v === undefined || v === null || v === '' ? d : Number(v));
+
+/* ============================== BASIC CRUD =============================== */
 
 const createDealer = async (req, res, next) => {
   try {
-    const dealer = await services.dealer.createDealer(req.body);
-    res.status(201).json({ message: 'Dealer created', data: dealer });
+    const dealer = await dealerService.createDealer(req.body);
+    res.status(201).json({ success: true, message: 'Dealer created', data: dealer });
   } catch (err) {
     next(err);
   }
@@ -11,8 +19,13 @@ const createDealer = async (req, res, next) => {
 
 const getAllDealers = async (req, res, next) => {
   try {
-    const dealers = await services.dealer.getAllDealers();
-    res.json({ data: dealers });
+    const { page, limit, search } = req.query;
+    const result = await dealerService.getAllDealers({
+      page: n(page, 1),
+      limit: n(limit, 10),
+      search,
+    });
+    res.json({ success: true, ...result });
   } catch (err) {
     next(err);
   }
@@ -20,9 +33,9 @@ const getAllDealers = async (req, res, next) => {
 
 const getDealerById = async (req, res, next) => {
   try {
-    const dealer = await services.dealer.getDealerById(req.params.id);
-    if (!dealer) return res.status(404).json({ message: 'Dealer not found' });
-    res.json({ data: dealer });
+    const dealer = await dealerService.getDealerById(req.params.id);
+    if (!dealer) return res.status(404).json({ success: false, message: 'Dealer not found' });
+    res.json({ success: true, data: dealer });
   } catch (err) {
     next(err);
   }
@@ -30,9 +43,9 @@ const getDealerById = async (req, res, next) => {
 
 const updateDealer = async (req, res, next) => {
   try {
-    const dealer = await services.dealer.updateDealer(req.params.id, req.body);
-    if (!dealer) return res.status(404).json({ message: 'Dealer not found' });
-    res.json({ message: 'Dealer updated', data: dealer });
+    const dealer = await dealerService.updateDealer(req.params.id, req.body);
+    if (!dealer) return res.status(404).json({ success: false, message: 'Dealer not found' });
+    res.json({ success: true, message: 'Dealer updated', data: dealer });
   } catch (err) {
     next(err);
   }
@@ -40,9 +53,9 @@ const updateDealer = async (req, res, next) => {
 
 const deleteDealer = async (req, res, next) => {
   try {
-    const dealer = await services.dealer.deleteDealer(req.params.id);
-    if (!dealer) return res.status(404).json({ message: 'Dealer not found' });
-    res.json({ message: 'Dealer deleted' });
+    const dealer = await dealerService.deleteDealer(req.params.id);
+    if (!dealer) return res.status(404).json({ success: false, message: 'Dealer not found' });
+    res.json({ success: true, message: 'Dealer deleted' });
   } catch (err) {
     next(err);
   }
@@ -50,19 +63,62 @@ const deleteDealer = async (req, res, next) => {
 
 const getDealersByBrandId = async (req, res, next) => {
   try {
-    const dealers = await services.dealer.getDealersByBrandId(req.params.brandId);
-    res.json({ data: dealers });
+    const { page, limit, search } = req.query;
+    const result = await dealerService.getDealersByBrandId(req.params.brandId, {
+      page: n(page, 1),
+      limit: n(limit, 10),
+      search,
+    });
+    res.json({ success: true, ...result });
   } catch (err) {
     next(err);
   }
 };
 
-// ========== INVENTORY ==========
+/* ============================== LOCATION ================================ */
+
+const findNearbyDealers = async (req, res, next) => {
+  try {
+    const { lng, lat, radius = 5 } = req.query;
+    if (lng == null || lat == null) {
+      return res
+        .status(400)
+        .json({ success: false, message: 'lng and lat are required query params' });
+    }
+    const dealers = await dealerService.findNearbyDealers(Number(lng), Number(lat), Number(radius));
+    res.json({ success: true, data: dealers });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const findNearbyDealersByBrand = async (req, res, next) => {
+  try {
+    const { lng, lat, radius = 5 } = req.query;
+    const { brandId } = req.params;
+    if (lng == null || lat == null) {
+      return res
+        .status(400)
+        .json({ success: false, message: 'lng and lat are required query params' });
+    }
+    const dealers = await dealerService.findNearbyDealersByBrand(
+      brandId,
+      Number(lng),
+      Number(lat),
+      Number(radius)
+    );
+    res.json({ success: true, data: dealers });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/* ============================== INVENTORY =============================== */
 
 const getDealerInventory = async (req, res, next) => {
   try {
-    const inventory = await services.dealer.getDealerInventory(req.params.dealerId);
-    res.json({ data: inventory });
+    const inventory = await dealerService.getDealerInventory(req.params.dealerId);
+    res.json({ success: true, data: inventory });
   } catch (err) {
     next(err);
   }
@@ -70,8 +126,8 @@ const getDealerInventory = async (req, res, next) => {
 
 const addInventoryForDealer = async (req, res, next) => {
   try {
-    const newInventory = await services.dealer.addInventoryForDealer(req.params.dealerId, req.body);
-    res.status(201).json({ message: 'Inventory added', data: newInventory });
+    const newInventory = await dealerService.addInventoryForDealer(req.params.dealerId, req.body);
+    res.status(201).json({ success: true, message: 'Inventory added', data: newInventory });
   } catch (err) {
     next(err);
   }
@@ -79,19 +135,19 @@ const addInventoryForDealer = async (req, res, next) => {
 
 const updateDealerInventory = async (req, res, next) => {
   try {
-    const inventory = await services.dealer.updateDealerInventory(req.params.inventoryId, req.body);
-    res.json({ message: 'Inventory updated', data: inventory });
+    const inventory = await dealerService.updateDealerInventory(req.params.inventoryId, req.body);
+    res.json({ success: true, message: 'Inventory updated', data: inventory });
   } catch (err) {
     next(err);
   }
 };
 
-// ========== OFFERS ==========
+/* ================================ OFFERS ================================ */
 
 const getDealerOffers = async (req, res, next) => {
   try {
-    const offers = await services.dealer.getDealerOffers(req.params.dealerId);
-    res.json({ data: offers });
+    const offers = await dealerService.getDealerOffers(req.params.dealerId);
+    res.json({ success: true, data: offers });
   } catch (err) {
     next(err);
   }
@@ -99,8 +155,8 @@ const getDealerOffers = async (req, res, next) => {
 
 const addOfferForDealer = async (req, res, next) => {
   try {
-    const offer = await services.dealer.addOfferForDealer(req.params.dealerId, req.body);
-    res.status(201).json({ message: 'Offer added', data: offer });
+    const offer = await dealerService.addOfferForDealer(req.params.dealerId, req.body);
+    res.status(201).json({ success: true, message: 'Offer added', data: offer });
   } catch (err) {
     next(err);
   }
@@ -108,19 +164,19 @@ const addOfferForDealer = async (req, res, next) => {
 
 const updateDealerOffer = async (req, res, next) => {
   try {
-    const updatedOffer = await services.dealer.updateDealerOffer(req.params.offerId, req.body);
-    res.json({ message: 'Offer updated', data: updatedOffer });
+    const updatedOffer = await dealerService.updateDealerOffer(req.params.offerId, req.body);
+    res.json({ success: true, message: 'Offer updated', data: updatedOffer });
   } catch (err) {
     next(err);
   }
 };
 
-// ========== LEADS ==========
+/* ================================= LEADS ================================ */
 
 const getDealerLeads = async (req, res, next) => {
   try {
-    const leads = await services.dealer.getDealerLeads(req.params.dealerId);
-    res.json({ data: leads });
+    const leads = await dealerService.getDealerLeads(req.params.dealerId);
+    res.json({ success: true, data: leads });
   } catch (err) {
     next(err);
   }
@@ -128,19 +184,19 @@ const getDealerLeads = async (req, res, next) => {
 
 const updateDealerLeadStatus = async (req, res, next) => {
   try {
-    const lead = await services.dealer.updateDealerLeadStatus(req.params.leadId, req.body.status);
-    res.json({ message: 'Lead status updated', data: lead });
+    const lead = await dealerService.updateDealerLeadStatus(req.params.leadId, req.body.status);
+    res.json({ success: true, message: 'Lead status updated', data: lead });
   } catch (err) {
     next(err);
   }
 };
 
-// ========== PERFORMANCE ==========
+/* ============================ PERFORMANCE/ANALYTICS ====================== */
 
 const getDealerPerformanceMetrics = async (req, res, next) => {
   try {
-    const metrics = await services.dealer.getDealerPerformanceMetrics(req.params.dealerId);
-    res.json({ data: metrics });
+    const metrics = await dealerService.getDealerPerformanceMetrics(req.params.dealerId);
+    res.json({ success: true, data: metrics });
   } catch (err) {
     next(err);
   }
@@ -148,22 +204,22 @@ const getDealerPerformanceMetrics = async (req, res, next) => {
 
 const updateDealerPerformanceMetrics = async (req, res, next) => {
   try {
-    const updatedMetrics = await services.dealer.updateDealerPerformanceMetrics(
+    const updatedMetrics = await dealerService.updateDealerPerformanceMetrics(
       req.params.dealerId,
       req.body
     );
-    res.json({ message: 'Performance metrics updated', data: updatedMetrics });
+    res.json({ success: true, message: 'Performance metrics updated', data: updatedMetrics });
   } catch (err) {
     next(err);
   }
 };
 
-// ========== CITY PRICING ==========
+/* =============================== CITY PRICING =========================== */
 
 const getDealerCityPrices = async (req, res, next) => {
   try {
-    const prices = await services.dealer.getDealerCityPrices(req.params.dealerId, req.query.city);
-    res.json({ data: prices });
+    const prices = await dealerService.getDealerCityPrices(req.params.dealerId, req.query.city);
+    res.json({ success: true, data: prices });
   } catch (err) {
     next(err);
   }
@@ -171,19 +227,19 @@ const getDealerCityPrices = async (req, res, next) => {
 
 const setDealerCityPrice = async (req, res, next) => {
   try {
-    const price = await services.dealer.setDealerCityPrice(req.params.dealerId, req.body);
-    res.status(201).json({ message: 'City price set', data: price });
+    const price = await dealerService.setDealerCityPrice(req.params.dealerId, req.body);
+    res.status(201).json({ success: true, message: 'City price set', data: price });
   } catch (err) {
     next(err);
   }
 };
 
-// ========== REPORTS ==========
+/* ============================== REPORTS / FEEDBACK ====================== */
 
 const getDealerReports = async (req, res, next) => {
   try {
-    const reports = await services.dealer.getDealerReports(req.params.dealerId);
-    res.json({ data: reports });
+    const reports = await dealerService.getDealerReports(req.params.dealerId);
+    res.json({ success: true, data: reports });
   } catch (err) {
     next(err);
   }
@@ -191,25 +247,26 @@ const getDealerReports = async (req, res, next) => {
 
 const addDealerFeedback = async (req, res, next) => {
   try {
-    const feedback = await services.dealer.addDealerFeedback(req.body);
-    res.status(201).json({ message: 'Feedback submitted', data: feedback });
+    const feedback = await dealerService.addDealerFeedback(req.body);
+    res.status(201).json({ success: true, message: 'Feedback submitted', data: feedback });
   } catch (err) {
     next(err);
   }
 };
 
-// ========== DASHBOARD SUMMARY ==========
+/* =============================== DASHBOARD ============================== */
 
 const getDealerDashboardSummary = async (req, res, next) => {
   try {
-    const summary = await services.dealer.getDealerDashboardSummary(req.params.dealerId);
-    res.json({ data: summary });
+    const summary = await dealerService.getDealerDashboardSummary(req.params.dealerId);
+    res.json({ success: true, data: summary });
   } catch (err) {
     next(err);
   }
 };
 
 export const dealerController = {
+  // CRUD
   createDealer,
   getAllDealers,
   getDealerById,
@@ -217,25 +274,38 @@ export const dealerController = {
   deleteDealer,
   getDealersByBrandId,
 
+  // Location
+  findNearbyDealers,
+  findNearbyDealersByBrand,
+
+  // Inventory
   getDealerInventory,
   addInventoryForDealer,
   updateDealerInventory,
 
+  // Offers
   getDealerOffers,
   addOfferForDealer,
   updateDealerOffer,
 
+  // Leads
   getDealerLeads,
   updateDealerLeadStatus,
 
+  // Performance / Analytics
   getDealerPerformanceMetrics,
   updateDealerPerformanceMetrics,
 
+  // City Pricing
   getDealerCityPrices,
   setDealerCityPrice,
 
+  // Reports / Feedback
   getDealerReports,
   addDealerFeedback,
 
+  // Dashboard
   getDealerDashboardSummary,
 };
+
+export default dealerController;

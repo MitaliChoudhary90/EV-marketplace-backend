@@ -41,9 +41,7 @@ const createDealerForBrand = async (brandId, dealerData) => {
 const getDealers = async (brandId) => await Dealer.find({ brandId });
 
 const getDealersByLocation = async (brandId, location) => {
-    const matchStage = {
-        brandId: new mongoose.Types.ObjectId(brandId)
-    };
+    const matchStage = { brandId: new mongoose.Types.ObjectId(brandId) };
     if (location.city) matchStage['contactInfo.city'] = location.city;
     if (location.pincode) matchStage['contactInfo.pincode'] = location.pincode;
 
@@ -70,8 +68,6 @@ const deleteDealer = async (brandId, dealerId) => {
     return await Dealer.findOneAndDelete({ _id: dealerId, brandId });
 };
 
-//----------------------***-----------
-
 // ======= Vehicle & Variant =======
 
 const getVehicles = async (brandId) => await Vehicle.find({ brandId });
@@ -82,17 +78,38 @@ const getVariants = async (brandId) => {
     return await Variant.find({ vehicle: { $in: vehicleIds } });
 };
 
-const filterVehicles = async (brandId, filters) => {
+/**
+ * Filter vehicles by brandId and other filters
+ * Supports: fuel_type, body_type, transmission, price range
+ * Adds pagination with skip/limit
+ */
+const filterVehicles = async (brandId, filters, page = 1, limit = 10) => {
     const matchStage = { brandId: new mongoose.Types.ObjectId(brandId) };
 
     if (filters.fuel_type) matchStage.fuel_type = filters.fuel_type;
     if (filters.body_type) matchStage.body_type = filters.body_type;
     if (filters.transmission) matchStage.transmission = filters.transmission;
+    if (filters.min_price || filters.max_price) {
+        matchStage.price = {};
+        if (filters.min_price) matchStage.price.$gte = parseFloat(filters.min_price);
+        if (filters.max_price) matchStage.price.$lte = parseFloat(filters.max_price);
+    }
 
-    return await Vehicle.aggregate([
+    const total = await Vehicle.countDocuments(matchStage);
+
+    const vehicles = await Vehicle.aggregate([
         { $match: matchStage },
-        { $sort: { name: 1 } }
+        { $sort: { name: 1 } },
+        { $skip: (page - 1) * limit },
+        { $limit: limit }
     ]);
+
+    return {
+        total,
+        page,
+        limit,
+        vehicles
+    };
 };
 
 // ======= Offers =======
@@ -101,21 +118,13 @@ const getBrandOffers = async (brandId) => await Offer.find({ brand: brandId });
 
 const getOffersOnVehicle = async (vehicleId) => {
     return await Offer.aggregate([
-        {
-            $match: {
-                applicable_vehicles: new mongoose.Types.ObjectId(vehicleId)
-            }
-        }
+        { $match: { applicable_vehicles: new mongoose.Types.ObjectId(vehicleId) } }
     ]);
 };
 
 const getOffersOnVariant = async (variantId) => {
     return await Offer.aggregate([
-        {
-            $match: {
-                applicable_variants: new mongoose.Types.ObjectId(variantId)
-            }
-        }
+        { $match: { applicable_variants: new mongoose.Types.ObjectId(variantId) } }
     ]);
 };
 
@@ -167,17 +176,12 @@ const getReports = async (brandId) => await Report.find({ brandId });
 
 // ======= Search & Compare =======
 
-
-
 const searchBrandByName = async (keyword) => {
-    const safeKeyword = keyword?.trim(); // removes any trailing/leading spaces
+    const safeKeyword = keyword?.trim();
     return await Brand.find({
-        name: { $regex: safeKeyword, $options: 'i' } // case-insensitive partial match
+        name: { $regex: safeKeyword, $options: 'i' }
     });
 };
-
-
-
 
 const searchVehicleByKeyword = async (brandId, keyword) => {
     return await Vehicle.find({

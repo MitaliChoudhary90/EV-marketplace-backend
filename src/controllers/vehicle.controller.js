@@ -13,8 +13,13 @@ const createVehicle = async (req, res, next) => {
 
 const getAllVehicles = async (req, res, next) => {
     try {
-        const vehicles = await services.vehicle.getAllVehicles();
-        res.status(200).json({ success: true, data: vehicles });
+        const { page = 1, limit = 10, search = '' } = req.query;
+        const vehicles = await services.vehicle.getAllVehicles({
+            page: +page,
+            limit: +limit,
+            search,
+        });
+        res.status(200).json({ success: true, ...vehicles });
     } catch (err) {
         next(err);
     }
@@ -58,8 +63,12 @@ const deleteVehicle = async (req, res, next) => {
 
 const getVehiclesByBrandId = async (req, res, next) => {
     try {
-        const vehicles = await services.vehicle.getVehiclesByBrandId(req.params.brandId);
-        res.status(200).json({ success: true, data: vehicles });
+        const { page = 1, limit = 10 } = req.query;
+        const vehicles = await services.vehicle.getVehiclesByBrandId(req.params.brandId, {
+            page: +page,
+            limit: +limit,
+        });
+        res.status(200).json({ success: true, ...vehicles });
     } catch (err) {
         next(err);
     }
@@ -197,9 +206,12 @@ const updateVehicleRatingAggregate = async (req, res, next) => {
 
 const searchVehicles = async (req, res, next) => {
     try {
-        const { keyword } = req.query;
-        const data = await services.vehicle.searchVehicles(keyword);
-        res.status(200).json({ success: true, data });
+        const { keyword = '', page = 1, limit = 10 } = req.query;
+        const data = await services.vehicle.searchVehicles(keyword, {
+            page: +page,
+            limit: +limit,
+        });
+        res.status(200).json({ success: true, ...data });
     } catch (err) {
         next(err);
     }
@@ -207,8 +219,12 @@ const searchVehicles = async (req, res, next) => {
 
 const filterVehicles = async (req, res, next) => {
     try {
-        const data = await services.vehicle.filterVehicles(req.query);
-        res.status(200).json({ success: true, data });
+        const { page = 1, limit = 10, ...filters } = req.query;
+        const data = await services.vehicle.filterVehicles(filters, {
+            page: +page,
+            limit: +limit,
+        });
+        res.status(200).json({ success: true, ...data });
     } catch (err) {
         next(err);
     }
