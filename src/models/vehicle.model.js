@@ -62,17 +62,11 @@ const VehicleSchema = new Schema({
 
   // Finance
   insurancePrice: { type: Number },
-  emiOptions: [{
-    downPayment: Number,
-    monthlyEMI: Number,
-    tenureMonths: Number
-  }],
-
+ 
   // New: Color Options
   colors: [{
     name: { type: String },       
-    hexCode: { type: String },     
-    imageUrl: { type: String }    
+    hexCode: { type: String },      
   }],
 
   // New: FAQs
