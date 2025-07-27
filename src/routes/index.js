@@ -26,7 +26,7 @@ router.use('/reports', reportRoutes);
 router.use('/admin', adminRouter);
 router.use('/brand', brandRoutes);
 router.use('/dealer', dealerRoutes);
-
+router.use('/variants', variantRoutes);
 
 router.use('/users', userRoutes);
         

@@ -32,6 +32,8 @@ const VehicleSchema = new Schema({
   // Pricing
   startingPrice: { type: Number },
   maxPrice: { type: Number },
+  bootSpace: { type: String },
+  groundClearance: { type: String },
 
   // Features & Content
   features: [{ type: String }],

@@ -54,25 +54,38 @@ const updateVehicle = async (id, updateData) => {
 };
 
 const deleteVehicle = async (id) => {
-  // Fetch variant IDs for this vehicle
   const variants = await Variant.find({ vehicleId: id }, '_id');
   const variantIds = variants.map((v) => v._id);
 
-  // Delete variant-scoped city prices
   if (variantIds.length) {
     await CityPrice.deleteMany({ variantId: { $in: variantIds } });
   }
 
-  // Delete variants and inventory
   await Variant.deleteMany({ vehicleId: id });
   await Inventory.deleteMany({ vehicleId: id });
 
-  // Vehicle-level delete
   return Vehicle.findByIdAndDelete(id);
 };
 
-const getVehiclesByBrandId = async (brandId) => {
-  return Vehicle.find({ brandId }).populate('brandId').lean();
+/**
+ * Get vehicles by brandId with pagination.
+ */
+const getVehiclesByBrandId = async (brandId, { page = 1, limit = 10 } = {}) => {
+  const skip = (page - 1) * limit;
+  const [vehicles, total] = await Promise.all([
+    Vehicle.find({ brandId }).populate('brandId').skip(skip).limit(limit).lean(),
+    Vehicle.countDocuments({ brandId }),
+  ]);
+
+  return {
+    data: vehicles,
+    pagination: {
+      total,
+      page,
+      pages: Math.ceil(total / limit),
+      limit,
+    },
+  };
 };
 
 
@@ -121,8 +134,7 @@ const getCheapestCityPriceForVehicle = async (vehicleId, city) => {
   const prices = await getCityPricesForVehicle(vehicleId, city);
   if (!prices.length) return null;
 
-  let sorted = prices.sort((a, b) => (a.price ?? 0) - (b.price ?? 0));
-  return sorted[0];
+  return prices.sort((a, b) => (a.price ?? 0) - (b.price ?? 0))[0];
 };
 
 
@@ -226,20 +238,37 @@ const updateVehicleRatingAggregate = async (vehicleId) => {
 
 
 
-const searchVehicles = async (keyword) => {
+const searchVehicles = async (keyword, { page = 1, limit = 10 } = {}) => {
   const kw = keyword?.trim();
-  if (!kw) return [];
-  return Vehicle.find({
+  if (!kw) return { data: [], pagination: { total: 0, page, pages: 0, limit } };
+
+  const query = {
     $or: [
       { name: { $regex: kw, $options: 'i' } },
       { bodyType: { $regex: kw, $options: 'i' } },
       { features: { $regex: kw, $options: 'i' } },
       { tags: { $regex: kw, $options: 'i' } },
     ],
-  }).populate('brandId').lean();
+  };
+
+  const skip = (page - 1) * limit;
+  const [vehicles, total] = await Promise.all([
+    Vehicle.find(query).populate('brandId').skip(skip).limit(limit).lean(),
+    Vehicle.countDocuments(query),
+  ]);
+
+  return {
+    data: vehicles,
+    pagination: {
+      total,
+      page,
+      pages: Math.ceil(total / limit),
+      limit,
+    },
+  };
 };
 
-const filterVehicles = async (filters = {}) => {
+const filterVehicles = async (filters = {}, { page = 1, limit = 10 } = {}) => {
   const {
     brandId,
     bodyType,
@@ -261,9 +290,7 @@ const filterVehicles = async (filters = {}) => {
   if (fuelTypes?.length) matchVehicle.fuelTypes = { $in: fuelTypes };
   if (transmissionTypes?.length) matchVehicle.transmissionTypes = { $in: transmissionTypes };
 
-  if (Object.keys(matchVehicle).length) {
-    pipeline.push({ $match: matchVehicle });
-  }
+  if (Object.keys(matchVehicle).length) pipeline.push({ $match: matchVehicle });
 
   if (priceMin != null || priceMax != null) {
     pipeline.push(
@@ -287,8 +314,24 @@ const filterVehicles = async (filters = {}) => {
     );
   }
 
-  pipeline.push({ $sort: { name: 1 } });
-  return Vehicle.aggregate(pipeline);
+  pipeline.push(
+    { $sort: { name: 1 } },
+    { $skip: (page - 1) * limit },
+    { $limit: limit }
+  );
+
+  const data = await Vehicle.aggregate(pipeline);
+  const total = await Vehicle.countDocuments(matchVehicle);
+
+  return {
+    data,
+    pagination: {
+      total,
+      page,
+      pages: Math.ceil(total / limit),
+      limit,
+    },
+  };
 };
 
 /* -------------------------------------------------------------------------- */

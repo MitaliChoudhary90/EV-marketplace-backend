@@ -1,4 +1,6 @@
 import mongoose from 'mongoose';
+const ObjectId = mongoose.Types.ObjectId;
+
 import {
   dealer as Dealer,
   inventory as Inventory,
@@ -15,8 +17,67 @@ const createDealer = async (dealerData) => {
   return await Dealer.create(dealerData);
 };
 
-const getAllDealers = async () => {
-  return await Dealer.find().populate('brandId', 'name');
+/**
+ * Get all dealers with search & pagination
+ * @param {Object} queryParams - { page, limit, search }
+ */
+const getAllDealers = async (queryParams = {}) => {
+  const { page = 1, limit = 10, search } = queryParams;
+  const skip = (Number(page) - 1) * Number(limit);
+
+  const filter = {};
+  if (search) {
+    filter.$or = [
+      { dealerName: { $regex: search, $options: 'i' } },
+      { 'contactInfo.city': { $regex: search, $options: 'i' } },
+    ];
+  }
+
+  const [data, total] = await Promise.all([
+    Dealer.find(filter)
+      .populate('brandId', 'name')
+      .skip(skip)
+      .limit(Number(limit)),
+    Dealer.countDocuments(filter),
+  ]);
+
+  return {
+    data,
+    currentPage: Number(page),
+    totalPages: Math.ceil(total / limit),
+    totalRecords: total,
+  };
+};
+
+/**
+ * Get dealers by brandId with pagination & optional search
+ */
+const getDealersByBrandId = async (brandId, queryParams = {}) => {
+  const { page = 1, limit = 10, search } = queryParams;
+  const skip = (Number(page) - 1) * Number(limit);
+
+  const filter = { brandId };
+  if (search) {
+    filter.$or = [
+      { dealerName: { $regex: search, $options: 'i' } },
+      { 'contactInfo.city': { $regex: search, $options: 'i' } },
+    ];
+  }
+
+  const [data, total] = await Promise.all([
+    Dealer.find(filter)
+      .populate('brandId', 'name')
+      .skip(skip)
+      .limit(Number(limit)),
+    Dealer.countDocuments(filter),
+  ]);
+
+  return {
+    data,
+    currentPage: Number(page),
+    totalPages: Math.ceil(total / limit),
+    totalRecords: total,
+  };
 };
 
 const getDealerById = async (id) => {
@@ -31,8 +92,34 @@ const deleteDealer = async (id) => {
   return await Dealer.findByIdAndDelete(id);
 };
 
-const getDealersByBrandId = async (brandId) => {
-  return await Dealer.find({ brandId }).populate('brandId', 'name');
+// ========== LOCATION-BASED SEARCH ==========
+
+const findNearbyDealers = async (lng, lat, radiusInKm = 5) => {
+  const radiusInMeters = radiusInKm * 1000; // convert km to meters
+  return await Dealer.find({
+    location: {
+      $near: {
+        $geometry: {
+          type: "Point",
+          coordinates: [Number(lng), Number(lat)],
+        },
+        $maxDistance: radiusInMeters,
+      },
+    },
+  }).populate('brandId', 'name');
+};
+
+const findNearbyDealersByBrand = async (brandId, lng, lat, radiusInKm = 5) => {
+  const radiusInMeters = radiusInKm * 1000;
+  return await Dealer.find({
+    brandId: new ObjectId(brandId),
+    location: {
+      $near: {
+        $geometry: { type: 'Point', coordinates: [Number(lng), Number(lat)] },
+        $maxDistance: radiusInMeters,
+      },
+    },
+  }).populate('brandId', 'name');
 };
 
 // ========== INVENTORY MANAGEMENT ==========
@@ -57,7 +144,6 @@ const getDealerOffers = async (dealerId) => {
 
 const addOfferForDealer = async (dealerId, offerData) => {
   return await Offer.create({ ...offerData, dealerId });
-  
 };
 
 const updateDealerOffer = async (offerId, updateData) => {
@@ -134,6 +220,10 @@ export const dealerService = {
   updateDealer,
   deleteDealer,
   getDealersByBrandId,
+
+  // Location
+  findNearbyDealers,
+  findNearbyDealersByBrand,
 
   // Inventory
   getDealerInventory,

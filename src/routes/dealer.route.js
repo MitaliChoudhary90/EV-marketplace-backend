@@ -3,14 +3,20 @@ import { dealerController } from '../controllers/dealer.controller.js';
 
 const router = Router();
 
+// ===== Location-Based Dealer Search =====
+router.get('/nearby', dealerController.findNearbyDealers);
+router.get('/brand/:brandId/nearby', dealerController.findNearbyDealersByBrand);
+
 // ===== Basic Dealer CRUD =====
+// Supports ?page=1&limit=10&search=keyword
 router.post('/', dealerController.createDealer);
 router.get('/', dealerController.getAllDealers);
 router.get('/:id', dealerController.getDealerById);
 router.put('/:id', dealerController.updateDealer);
 router.delete('/:id', dealerController.deleteDealer);
 
-// Get all dealers for a brand
+// ===== Brand-specific Dealers with Pagination & Search =====
+// GET /brand/:brandId?page=1&limit=10&search=keyword
 router.get('/brand/:brandId', dealerController.getDealersByBrandId);
 
 // ===== Dealer Inventory =====

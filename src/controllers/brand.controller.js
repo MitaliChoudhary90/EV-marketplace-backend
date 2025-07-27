@@ -1,5 +1,5 @@
 import services from '../services/index.js';
-const { brand: brandService } = services;
+const {dealer: dealerService, brand: brandService } = services;
 
 // ========== Brand CRUD ==========
 
@@ -48,13 +48,11 @@ const deleteBrand = async (req, res) => {
     }
 };
 
-
-
 // ========== Dealer Related ==========
 
 const createDealerForBrand = async (req, res) => {
     try {
-        const brandId = req.params.brandId; // ✅ Match this with route param
+        const brandId = req.params.brandId;
         const dealerData = req.body;
         const data = await brandService.createDealerForBrand(brandId, dealerData);
         res.status(201).json({ message: 'Dealer created for brand', data });
@@ -62,7 +60,6 @@ const createDealerForBrand = async (req, res) => {
         res.status(400).json({ error: err.message });
     }
 };
-
 
 const getBrandDealers = async (req, res) => {
     try {
@@ -76,15 +73,36 @@ const getBrandDealers = async (req, res) => {
 const getBrandDealersByLocation = async (req, res) => {
     try {
         const { city, pincode } = req.query;
-        const data = await brandService.getDealersByLocation(req.params.brandId, city, pincode);
+        const data = await brandService.getDealersByLocation(req.params.brandId, { city, pincode });
         res.json({ data });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
 };
 
+const getNearbyDealers = async (req, res) => {
+  try {
+    const { brandId } = req.params;
+    const { lat, lng, radius = 5 } = req.query;
 
+    if (!lat || !lng) {
+      return res.status(400).json({ error: 'lat and lng are required query params' });
+    }
+
+    const data = await dealerService.findNearbyDealersByBrand(
+      brandId,
+      Number(lng),
+      Number(lat),
+      Number(radius)
+    );
+
+    res.json({ data });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};
 //----------------***---------------------------
+
 const getDealerById = async (req, res) => {
     try {
         const { brandId, dealerId } = req.params;
@@ -137,22 +155,28 @@ const getBrandVariants = async (req, res) => {
     }
 };
 
+/**
+ * Filter vehicles with pagination and filters
+ * Query Params: fuel_type, body_type, transmission, min_price, max_price, page, limit
+ */
 const filterBrandVehicles = async (req, res) => {
     try {
         const filters = req.query;
-        const data = await brandService.filterVehicles(req.params.id, filters);
-        res.json({ data });
+        const page = parseInt(filters.page) || 1;
+        const limit = parseInt(filters.limit) || 10;
+
+        const data = await brandService.filterVehicles(req.params.id, filters, page, limit);
+        res.json({ message: 'Filtered vehicles', ...data });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
 };
 
-
 // ========== Offers ==========
 
 const getBrandOffers = async (req, res) => {
     try {
-        const data = await brandService.getOffers(req.params.id);
+        const data = await brandService.getBrandOffers(req.params.id);
         res.json({ data });
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -178,7 +202,6 @@ const getOffersOnVariant = async (req, res) => {
         res.status(500).json({ error: err.message });
     }
 };
-
 
 // ========== Leads, Analytics, Reports ==========
 
@@ -209,14 +232,12 @@ const getBrandReports = async (req, res) => {
     }
 };
 
-
 // ========== Search / Compare / Price ==========
 
 const searchBrandByName = async (req, res) => {
     try {
         const { keyword } = req.query;
         const data = await brandService.searchBrandByName(keyword);
-        console.log('Result:', data);
         res.json({ data });
     } catch (err) {
         res.status(400).json({ error: err.message });
@@ -228,7 +249,6 @@ const searchVehicleByKeyword = async (req, res) => {
         const { keyword } = req.query;
         const brandId = req.params.id;
         const data = await brandService.searchVehicleByKeyword(brandId, keyword);
-
         res.json({ data });
     } catch (err) {
         res.status(400).json({ error: err.message });
@@ -248,7 +268,7 @@ const compareVehicles = async (req, res) => {
 const getCityPrice = async (req, res) => {
     try {
         const { variantId, city } = req.query;
-        const data = await brandService.getCityPrices(variantId, city);
+        const data = await brandService.getCityPrice(variantId, city);
         res.json({ data });
     } catch (err) {
         res.status(400).json({ error: err.message });
@@ -266,7 +286,6 @@ const getDealerInventoryForVehicle = async (req, res) => {
     }
 };
 
-
 // ========== Export Controller ==========
 
 export const brandController = {
@@ -280,11 +299,10 @@ export const brandController = {
     createDealerForBrand,
     getBrandDealers,
     getBrandDealersByLocation,
-    //---------------------------
+    getNearbyDealers,
     getDealerById,
     updateDealerForBrand,
     deleteDealerForBrand,
-    //---------------------------
 
     // Vehicles
     getBrandVehicles,
