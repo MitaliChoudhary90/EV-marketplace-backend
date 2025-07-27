@@ -1,65 +1,95 @@
+import express from 'express';
 import { Router } from 'express';
 import { vehicleController } from '../controllers/vehicle.controller.js';
+import { vehicleUpload } from '../middlewares/multerConfig.js';
 
-const router = Router();
+const router = express.Router();
 
-/**
- * NOTE: Keep global/search routes BEFORE "/:id" routes to avoid conflicts.
- *
- * Pagination: Use ?page=1&limit=10
- * Search: Use ?search=keyword (for getAllVehicles or searchVehicles)
- * Filtering: Use ?brandId=...&priceMin=...&priceMax=... (see filterVehicles)
- */
+/* -------------------------------------------------------------------------- */
+/*                               VEHICLE CRUD                                 */
+/* -------------------------------------------------------------------------- */
+router.post('/', vehicleController.createVehicle);            // Create Vehicle
+router.get('/', vehicleController.getAllVehicles);            // Get All Vehicles
+router.get('/brand/:brandId', vehicleController.getVehiclesByBrandId); // By Brand
+router.get('/:vehicleId', vehicleController.getVehicleById);  // Get Vehicle by ID
+router.patch('/:vehicleId', vehicleController.updateVehicle); // Update Vehicle
+router.delete('/:vehicleId', vehicleController.deleteVehicle);// Delete Vehicle
+router.get('/slug/:slug', vehicleController.getVehicleBySlug);// Get by Slug
 
-// ---------- Search / Filter / Compare ----------
-router.get('/search', vehicleController.searchVehicles); 
-// Example: /vehicles/search?keyword=EV&page=1&limit=10
+/* -------------------------------------------------------------------------- */
+/*                            VARIANT (EMBEDDED) CRUD                         */
+/* -------------------------------------------------------------------------- */
+router.post('/:vehicleId/variants', vehicleController.addVariant);
+router.patch('/:vehicleId/variants/:variantId', vehicleController.updateVariant);
+router.delete('/:vehicleId/variants/:variantId', vehicleController.deleteVariant);
 
-router.get('/filter', vehicleController.filterVehicles); 
-// Example: /vehicles/filter?brandId=123&priceMin=100000&page=1&limit=5
+// Bulk Variants
+router.post('/:vehicleId/variants/bulk', vehicleController.bulkAddVariants);
+router.patch('/:vehicleId/variants/bulk', vehicleController.bulkUpdateVariants);
 
-router.post('/compare', vehicleController.compareVehicles); 
-// POST body: { "vehicleIds": ["id1", "id2"] }
+/* -------------------------------------------------------------------------- */
+/*                               PRICES                                       */
+/* -------------------------------------------------------------------------- */
+router.get('/:vehicleId/variants/:variantId/city-prices', vehicleController.getCityPricesForVariant);
+router.post('/:vehicleId/variants/:variantId/city-prices', vehicleController.addOrUpdateCityPrice);
+router.get('/:vehicleId/variants/:variantId/cheapest-price', vehicleController.getCheapestCityPrice);
+router.get('/:vehicleId/variants/:variantId/best-onroad-price', vehicleController.getBestPriceForVariant);
 
-// ---------- CRUD ----------
-router.post('/', vehicleController.createVehicle);
-router.get('/', vehicleController.getAllVehicles); 
-// Example: /vehicles?page=1&limit=10&search=EV
+// Recalculate price range
+router.post('/:vehicleId/recalculate-price', vehicleController.recalcVehiclePriceRange);
 
-router.get('/brand/:brandId', vehicleController.getVehiclesByBrandId); 
-// Example: /vehicles/brand/123?page=1&limit=5
+/* -------------------------------------------------------------------------- */
+/*                               OFFERS                                       */
+/* -------------------------------------------------------------------------- */
+router.get('/:vehicleId/variants/:variantId/offers', vehicleController.getAllOffersForVariant);
 
-router.get('/:id', vehicleController.getVehicleById);
-router.put('/:id', vehicleController.updateVehicle);
-router.delete('/:id', vehicleController.deleteVehicle);
+/* -------------------------------------------------------------------------- */
+/*                             REVIEWS & RATINGS                              */
+/* -------------------------------------------------------------------------- */
+router.get('/:vehicleId/reviews', vehicleController.getVehicleReviews);
+router.get('/:vehicleId/reviews/aggregate', vehicleController.getVehicleRatingAggregate);
+router.post('/:vehicleId/reviews/recalculate', vehicleController.updateVehicleRatingAggregate);
 
-// ---------- Variants ----------
-router.get('/:id/variants', vehicleController.getVariantsByVehicle);
+router.get('/:vehicleId/variants/:variantId/reviews', vehicleController.getVariantReviews);
+router.get('/:vehicleId/variants/:variantId/reviews/aggregate', vehicleController.getVariantRatingAggregate);
+router.post('/:vehicleId/variants/:variantId/reviews/recalculate', vehicleController.updateVariantRatingAggregate);
 
-// ---------- City Prices ----------
-router.get('/:id/city-prices', vehicleController.getCityPricesForVehicle);
-router.get('/:id/city-prices/cheapest', vehicleController.getCheapestCityPriceForVehicle);
+/* -------------------------------------------------------------------------- */
+/*                             POPULARITY                                     */
+/* -------------------------------------------------------------------------- */
+router.post('/:vehicleId/popularity', vehicleController.incrementVehiclePopularity);
+router.post('/:vehicleId/variants/:variantId/popularity', vehicleController.incrementVariantPopularity);
+router.get('/popular', vehicleController.getPopularVariants);
 
-// ---------- Offers ----------
-router.get('/:id/offers', vehicleController.getOffersForVehicle);
+/* -------------------------------------------------------------------------- */
+/*                           SEARCH & FILTER                                  */
+/* -------------------------------------------------------------------------- */
+router.get('/search/query', vehicleController.searchVariants);
+router.post('/search/filter', vehicleController.filterVariants);
+router.get('/search/facets', vehicleController.getVariantFacets);
 
-// ---------- Dealers / Inventory ----------
-router.get('/:id/dealers', vehicleController.getDealersWithStockForVehicle); 
-// Example: /vehicles/:id/dealers?city=Delhi
+/* -------------------------------------------------------------------------- */
+/*                               COMPARE                                      */
+/* -------------------------------------------------------------------------- */
+router.post('/compare', vehicleController.compareVehicles);
+router.post('/variants/compare', vehicleController.compareVariants);
 
-// ---------- Leads ----------
-router.get('/:id/leads', vehicleController.getLeadsForVehicle);
+/* -------------------------------------------------------------------------- */
+/*                          FULL DETAIL PAGE                                  */
+/* -------------------------------------------------------------------------- */
+router.get('/:vehicleId/full-detail', vehicleController.getVehicleFullDetail);
 
-// ---------- Analytics ----------
-router.get('/:id/analytics', vehicleController.getVehicleAnalytics);
-router.post('/:id/popularity', vehicleController.incrementVehiclePopularity);
+/* -------------------------------------------------------------------------- */
+/*                          SIMILAR & ALTERNATIVES                            */
+/* -------------------------------------------------------------------------- */
+router.get('/:vehicleId/variants/:variantId/similar', vehicleController.getSimilarVariants);
+router.get('/:vehicleId/variants/:variantId/alternatives', vehicleController.getAlternativeVariants);
 
-// ---------- Reviews ----------
-router.get('/:id/reviews', vehicleController.getVehicleReviews);
-router.get('/:id/reviews/aggregate', vehicleController.getVehicleRatingAggregate);
-router.post('/:id/reviews/aggregate/rebuild', vehicleController.updateVehicleRatingAggregate);
-
-// ---------- Price Range Recalc ----------
-router.post('/:id/recalc-price-range', vehicleController.recalcVehiclePriceRange);
+/* -------------------------------------------------------------------------- */
+/*                         LEADS & ANALYTICS                                  */
+/* -------------------------------------------------------------------------- */
+router.get('/:vehicleId/leads', vehicleController.getLeadsForVehicle);
+router.get('/:vehicleId/analytics', vehicleController.getVehicleAnalytics);
 
 export default router;
+

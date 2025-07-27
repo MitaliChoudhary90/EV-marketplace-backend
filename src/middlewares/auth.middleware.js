@@ -1,12 +1,15 @@
 import jwt from 'jsonwebtoken';
 import { user as User } from '../models/index.js';
+import SuperAdmin from '../models/superAdmin.model.js';
 
 /**
  * Middleware to validate user authentication using HttpOnly JWT from cookies
+ * Supports multiple JWT secrets for different roles (e.g. superadmin)
  */
+
 const userValidate = async (req, res, next) => {
   try {
-    const token = req.cookies?.token; // ✅ Read token from cookie
+    const token = req.cookies?.token;
 
     if (!token) {
       return res.status(401).json({
@@ -15,9 +18,32 @@ const userValidate = async (req, res, next) => {
       });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    let decoded;
 
-    const user = await User.findById(decoded.id);
+    // Try user token verification
+    try {
+      decoded = jwt.verify(token, process.env.JWT_SECRET);
+    } catch {
+      // Try superadmin token verification
+      try {
+        decoded = jwt.verify(token, process.env.SUPERADMIN_JWT_SECRET);
+      } catch {
+        return res.status(401).json({
+          success: false,
+          message: 'Unauthorized: Invalid or expired token',
+        });
+      }
+    }
+
+    // Now fetch user based on role from token payload or separate tries
+    let user;
+
+    if (decoded.role === 'superadmin') {
+      user = await SuperAdmin.findById(decoded.id);
+    } else {
+      user = await User.findById(decoded.id);
+    }
+
     if (!user) {
       return res.status(401).json({
         success: false,
@@ -25,7 +51,7 @@ const userValidate = async (req, res, next) => {
       });
     }
 
-    req.user = user; // Attach user to request
+    req.user = user;
     next();
   } catch (error) {
     return res.status(401).json({
@@ -34,6 +60,7 @@ const userValidate = async (req, res, next) => {
     });
   }
 };
+
 
 /**
  * Middleware to restrict access to certain user roles

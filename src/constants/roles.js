@@ -1,5 +1,8 @@
 export const ROLES = {
-    ADMIN: 'admin',
-    USER: 'user',
-  };
+  SUPER_ADMIN: 'superadmin',
+  ADMIN: 'admin',
+  BRAND: 'brand',
+  DEALER: 'dealer',
+  USER: 'user',
+};
   

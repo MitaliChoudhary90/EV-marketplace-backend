@@ -23,7 +23,7 @@ const getLeadById = async (id) => {
 };
 
 const updateLead = async (id, updateData) => {
-    return await Lead.findByIdAndUpdate(id, updateData, { new: true })
+    return await  Lead.findByIdAndUpdate(id, updateData, { new: true })
         .populate('brandId')
         .populate('assignedDealer')
         .populate('vehicleId');

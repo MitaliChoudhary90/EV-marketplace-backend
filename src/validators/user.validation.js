@@ -34,10 +34,6 @@ export const updateUserSchema = Joi.object({
 
   role: objectId.optional(),
 
-  dashboardAccess: Joi.array().items(
-    Joi.string().valid('admin', 'dealer', 'brand', 'finance', 'user')
-  ).optional(),
-
   status: Joi.string().valid('active', 'inactive', 'suspended').optional(),
 
   assignedBy: objectId.optional(),

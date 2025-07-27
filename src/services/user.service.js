@@ -4,11 +4,10 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import dotenv from 'dotenv';
 import LoginHistory from '../models/loginHistory.model.js';
-
+import SuperAdmin from '../models/superAdmin.model.js';
 dotenv.config();
 
-// ✅ Create Regular User
-const createUser = async (data, creatorId = null) => {
+const register = async (data, creatorId = null) => {
   const email = data.email?.toLowerCase().trim();
   const phone = data.phone?.trim();
 
@@ -27,7 +26,6 @@ const createUser = async (data, creatorId = null) => {
       throw Object.assign(new Error('User with this phone number already exists'), { statusCode: 400 });
     }
   }
-
   const newUser = new User({
     ...data,
     email,
@@ -59,7 +57,7 @@ const createSubAdmin = async (data, creatorId) => {
     ...data,
     email,
     phone,
-    role: ROLES.SUB_ADMIN || 'sub-admin', // ✅ Force role
+    role: ROLES.ADMIN || 'subadmin',
     insert_date: Math.floor(Date.now() / 1000),
     insert_by: creatorId || null,
     assignedBy: creatorId || null,
@@ -68,17 +66,75 @@ const createSubAdmin = async (data, creatorId) => {
   return await subAdmin.save();
 };
 
-// ✅ Get All Users
-const getAllUsers = async () => {
-  return await User.find();
+ const superAdminLogin = async (email, password, metadata = {}) => {
+    if (!email || !password) {
+      throw Object.assign(new Error('Email and password are required'), { statusCode: 400 });
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+
+    const user = await SuperAdmin.findOne({ email: normalizedEmail }).select('+password');
+    if (!user) {
+      throw Object.assign(new Error('Invalid email or password'), { statusCode: 401 });
+    }
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) {
+      throw Object.assign(new Error('Invalid email or password'), { statusCode: 401 });
+    }
+    const token = jwt.sign(
+      { id: user._id, role: 'superadmin' },
+      process.env.JWT_SECRET,
+      { expiresIn: '1d' }
+    );
+
+    await LoginHistory.create({
+      userId: user._id,
+      ipAddress: metadata.ip || 'unknown',
+      userAgent: metadata.userAgent || 'unknown',
+      loginTime: Math.floor(Date.now() / 1000),
+    });
+
+    return {
+      status: 'success',
+      message: 'Login successful',
+      token,
+      user: {
+        role: 'superadmin',
+      },
+    };
+  }
+
+const getAllUsers = async (search = '', page = 1, limit = 10) => {
+  const query = {
+    $or: [
+      { name: { $regex: search, $options: 'i' } },
+      { email: { $regex: search, $options: 'i' } },
+      { role: { $regex: search, $options: 'i' } },
+    ],
+  };
+
+  // Only add phone regex if `search` is numeric
+  if (!isNaN(search)) {
+    query.$or.push({
+      phone: Number(search) // ✅ Cast search to Number for numeric fields
+    });
+  }
+
+  const skip = (parseInt(page) - 1) * parseInt(limit);
+  const users = await User.find(query)
+    .skip(skip)
+    .limit(parseInt(limit))
+    .sort({ insert_date: -1 });
+
+  const total = await User.countDocuments(query);
+
+  return { users, total };
 };
 
-// ✅ Get Single User
 const getUserById = async (id) => {
   return await User.findById(id);
 };
 
-// ✅ Update User
 const updateUser = async (id, data, updaterId = null) => {
   const email = data.email?.toLowerCase().trim();
   const phone = data.phone?.trim();
@@ -111,12 +167,10 @@ const updateUser = async (id, data, updaterId = null) => {
   });
 };
 
-// ✅ Delete User
 const deleteUser = async (id) => {
   return await User.findByIdAndDelete(id);
 };
 
-// ✅ Login with JWT and history logging
 const loginUser = async (email, password, metadata = {}) => {
   if (!email || !password) {
     throw Object.assign(new Error('Email and password are required'), { statusCode: 400 });
@@ -150,24 +204,43 @@ const loginUser = async (email, password, metadata = {}) => {
     status: 'success',
     message: 'Login successful',
     token,
-    user: {
-      id: user._id,
-      email: user.email,
-      name: user.name,
-      role: user.role,
-      status: user.status,
-    },
+   
   };
 };
 
-// ✅ Login History
-const getLoginHistory = async (userId) => {
-  return await LoginHistory.find({ userId }).sort({ loginTime: -1 });
-};
+const getLoginHistory = async ({ userId, search, page, limit, from, to }) => {
+  const query = { userId };
 
-// ✅ Export All
+  if (search) {
+    const regex = new RegExp(search, 'i');
+    query.data = regex; 
+  }
+
+  if (from || to) {
+    query.loginTime = {};
+    if (from) query.loginTime.$gte = new Date(from);
+    if (to) query.loginTime.$lte = new Date(to);
+  }
+
+  const skip = (page - 1) * limit;
+
+  const [data, total] = await Promise.all([
+    LoginHistory.find(query)
+      .sort({ loginTime: -1 })
+      .skip(skip)
+      .limit(limit),
+    LoginHistory.countDocuments(query),
+  ]);
+
+  return {
+    total,
+    page,
+    limit,
+    data,
+  };
+};
 export const userService = {
-  createUser,
+  register,
   createSubAdmin,
   loginUser,
   getAllUsers,
@@ -175,4 +248,5 @@ export const userService = {
   updateUser,
   deleteUser,
   getLoginHistory,
+  superAdminLogin
 };
