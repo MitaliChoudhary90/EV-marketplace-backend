@@ -1,6 +1,6 @@
 // src/controllers/brand.controller.js
 import jwt from 'jsonwebtoken';
-import brandAdminService from '../services/index.js';
+import services from '../services/index.js';
 import brandAminSchemas from '../models/brand-admin.model.js';
 
 // ✅ Create a new brand
@@ -12,7 +12,7 @@ const createBrand = async (req, res) => {
       insert_date: Date.now(),
     };
 
-    const brand = await brandAdminService.brandAdminService.createBrand(brandData);
+    const brand = await services.brandAdmin.createBrand(brandData);
 
     res.status(201).json({
       success: true,
@@ -30,7 +30,7 @@ const createBrand = async (req, res) => {
 // ✅ brandAminSchemas Login
 const loginBrand = async (req, res) => {
   try {
-    const result = await brandAdminService.brandAdminService.loginAdminBrand(req, res);
+    const result = await services.brandAdmin.loginAdminBrand(req, res);
     return result; // The service handles the response
   } catch (error) {
     return res.status(500).json({
@@ -42,7 +42,7 @@ const loginBrand = async (req, res) => {
 // ✅ Get all brands
 const getAllBrands = async (req, res) => {
   try {
-    const brands = await brandAdminService.brandAdminService.getAllBrands();
+    const brands = await services.brandAdmin.getAllBrands();
 
     res.status(200).json({
       success: true,
@@ -59,7 +59,7 @@ const getAllBrands = async (req, res) => {
 // ✅ Get a brand by ID
 const getBrandById = async (req, res) => {
   try {
-    const brand = await brandAdminService.getBrandById(req.params.id);
+    const brand = await services.brandAdmin.getBrandById(req.params.id);
 
     if (!brand) {
       return res.status(404).json({
@@ -89,7 +89,7 @@ const updateBrandById = async (req, res) => {
       update_date: Date.now(),
     };
 
-    const updatedBrand = await brandAdminService.updateBrandById(req.params.id, updateData);
+    const updatedBrand = await services.brandAdmin.updateBrandById(req.params.id, updateData);
 
     if (!updatedBrand) {
       return res.status(404).json({
@@ -114,7 +114,7 @@ const updateBrandById = async (req, res) => {
 // ✅ Delete a brand
 const deleteBrandById = async (req, res) => {
   try {
-    const deletedBrand = await brandAdminService.deleteBrandById(req.params.id);
+    const deletedBrand = await services.brandAdmin.deleteBrandById(req.params.id);
 
     if (!deletedBrand) {
       return res.status(404).json({
