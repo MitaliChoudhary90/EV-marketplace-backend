@@ -10,13 +10,11 @@ import {
   lead as Lead,
   analytics as Analytics,
   review as Review,
-  dealer as Dealer,
 } from '../models/index.js';
 
 /* -------------------------------------------------------------------------- */
 /* Utils                                                                      */
 /* -------------------------------------------------------------------------- */
-
 const toArray = (v) => {
   if (!v) return [];
   if (Array.isArray(v)) return v.filter(Boolean);
@@ -122,7 +120,6 @@ const getAllVehicles = async (query = {}, options = {}) => {
 };
 
 const getVehicleById = (id) => Vehicle.findById(id).lean();
-
 const getVehicleBySlug = (slug) => Vehicle.findOne({ slug }).lean();
 
 const updateVehicle = async (id, updateData) => {
@@ -130,9 +127,7 @@ const updateVehicle = async (id, updateData) => {
   return Vehicle.findByIdAndUpdate(id, updateData, { new: true }).lean();
 };
 
-const deleteVehicle = async (id) => {
-  return Vehicle.findByIdAndDelete(id).lean();
-};
+const deleteVehicle = async (id) => Vehicle.findByIdAndDelete(id).lean();
 
 const getVehiclesByBrandId = async (brandId, { page = 1, limit = 10 } = {}) => {
   const skip = (page - 1) * limit;
@@ -174,7 +169,6 @@ const addVariant = async (vehicleId, variantData) => {
 
 const updateVariant = async (vehicleId, variantId, payload) => {
   const setOps = {};
-  // Handle slug regeneration if name changed
   if (payload?.name) {
     const slug = await ensureUniqueVariantSlug(vehicleId, variantId, payload.name);
     setOps['variants.$.seo'] = { ...(payload.seo || {}), slug };
@@ -206,7 +200,6 @@ const deleteVariant = async (vehicleId, variantId) => {
     { new: true }
   ).lean();
 
-  // cleanup externals that were variant-scoped
   await CityPrice.deleteMany({ variantId });
   await Inventory.deleteMany({ variantId });
   await Offer.updateMany({ applicable_variants: variantId }, { $pull: { applicable_variants: variantId } });
@@ -297,6 +290,32 @@ const getCityPriceForVariant = async (variantId, payload) => {
   ).lean();
 };
 
+const getInventoriesForVariant = async (variantId, city = null) => {
+  return Inventory.find({
+    variantId: new ObjectId(variantId),
+    ...(city ? { city } : {}),
+  }).lean();
+};
+
+const getBestPriceForVariant = async (variantId, city = null) => {
+  if (!variantId || !ObjectId.isValid(variantId)) return null;
+  const [cityPrices, inventories] = await Promise.all([
+    getCityPrices(variantId, city),
+    getInventoriesForVariant(variantId, city),
+  ]);
+
+  let best = null;
+  const consider = (price, source) => {
+    if (price == null) return;
+    if (!best || price < best.price) best = { price, source };
+  };
+
+  cityPrices.forEach((cp) => consider(cp.onRoadPrice ?? cp.price, { type: 'cityPrice', doc: cp }));
+  inventories.forEach((inv) => consider(inv.onRoadPrice ?? inv.price, { type: 'inventory', doc: inv }));
+
+  return best;
+};
+
 const getCheapestCityPriceForVariant = async (variantId, city = null) => {
   const prices = await getCityPrices(variantId, city);
   if (!prices.length) return null;
@@ -307,10 +326,7 @@ const getCheapestCityPriceForVariant = async (variantId, city = null) => {
 const getBestOnRoadPriceForVariant = async (variantId, city = null) => {
   const [cp, inv] = await Promise.all([
     getCityPrices(variantId, city),
-    Inventory.find({
-      variantId: new ObjectId(variantId),
-      ...(city ? { city } : {}),
-    })
+    Inventory.find({ variantId: new ObjectId(variantId), ...(city ? { city } : {}) })
       .sort({ onRoadPrice: 1 })
       .lean(),
   ]);
@@ -327,7 +343,7 @@ const getBestOnRoadPriceForVariant = async (variantId, city = null) => {
 };
 
 /* -------------------------------------------------------------------------- */
-/* Offers (variant-level, vehicle-level can be added similarly if needed)     */
+/* Offers                                                                     */
 /* -------------------------------------------------------------------------- */
 const getAllOffersForVariant = async (variantId) => {
   return Offer.find({ applicable_variants: new ObjectId(variantId) }).lean();
@@ -336,13 +352,8 @@ const getAllOffersForVariant = async (variantId) => {
 /* -------------------------------------------------------------------------- */
 /* Reviews & Ratings                                                          */
 /* -------------------------------------------------------------------------- */
-const getVariantReviews = async (variantId) => {
-  if (!Review) return [];
-  return Review.find({ variantId }).lean();
-};
-
+const getVariantReviews = async (variantId) => Review.find({ variantId }).lean();
 const getVariantRatingAggregate = async (variantId) => {
-  if (!Review) return { avg: 0, count: 0 };
   const res = await Review.aggregate([
     { $match: { variantId: new ObjectId(variantId) } },
     { $group: { _id: '$variantId', avg: { $avg: '$rating' }, count: { $sum: 1 } } },
@@ -365,8 +376,29 @@ const updateVariantRatingAggregate = async (variantId) => {
   return { avg, count };
 };
 
+const getVehicleReviews = async (vehicleId) => Review.find({ vehicleId: new ObjectId(vehicleId) }).lean();
+const getVehicleRatingAggregate = async (vehicleId) => {
+  const agg = await Review.aggregate([
+    { $match: { vehicleId: new ObjectId(vehicleId) } },
+    { $group: { _id: '$vehicleId', avg: { $avg: '$rating' }, count: { $sum: 1 } } },
+  ]);
+  return agg[0] || { avg: 0, count: 0 };
+};
+
+const updateVehicleRatingAggregate = async (vehicleId) => {
+  const { avg, count } = await getVehicleRatingAggregate(vehicleId);
+  await Vehicle.findByIdAndUpdate(vehicleId, {
+    $set: {
+      'ratings.userRatingAvg': avg || 0,
+      'ratings.totalUserReviews': count || 0,
+      update_date: Date.now(),
+    },
+  });
+  return { avg, count };
+};
+
 /* -------------------------------------------------------------------------- */
-/* Popularity (variant-level)                                                 */
+/* Popularity                                                                 */
 /* -------------------------------------------------------------------------- */
 const incrementVariantPopularity = async (vehicleId, variantId, field = 'views', inc = 1) => {
   const allowed = ['views', 'leads', 'shortlists'];
@@ -382,8 +414,19 @@ const incrementVariantPopularity = async (vehicleId, variantId, field = 'views',
   ).lean();
 };
 
+const incrementVehiclePopularity = async (vehicleId, field = 'views', inc = 1) => {
+  const allowed = ['views', 'leads', 'shortlists'];
+  const fld = allowed.includes(field) ? field : 'views';
+
+  return Vehicle.findByIdAndUpdate(
+    vehicleId,
+    { $inc: { [`popularity.${fld}`]: inc }, update_date: Date.now() },
+    { new: true }
+  ).lean();
+};
+
 const getPopularVariants = async (limit = 10) => {
-  const res = await Vehicle.aggregate([
+  return Vehicle.aggregate([
     { $unwind: '$variants' },
     { $sort: { 'variants.popularity.views': -1 } },
     { $limit: limit },
@@ -392,15 +435,14 @@ const getPopularVariants = async (limit = 10) => {
         vehicleId: '$_id',
         brandId: 1,
         bodyType: 1,
-        'variant': '$variants',
+        variant: '$variants',
       },
     },
   ]);
-  return res;
 };
 
 /* -------------------------------------------------------------------------- */
-/* Full Vehicle Detail (CarDekho-like)                                        */
+/* Full Vehicle Detail                                                        */
 /* -------------------------------------------------------------------------- */
 const getVehicleFullDetail = async (vehicleId, { city } = {}) => {
   const vehicle = await Vehicle.findById(vehicleId).lean();
@@ -432,29 +474,13 @@ const getVehicleFullDetail = async (vehicleId, { city } = {}) => {
 };
 
 /* -------------------------------------------------------------------------- */
-/* SEARCH / FILTER / FACETS / COMPARE                                         */
+/* Search / Filter / Facets / Compare                                         */
 /* -------------------------------------------------------------------------- */
-
-/**
- * Search among embedded variants (plus a little on vehicle root)
- */
 const searchVariants = async (keyword, options = {}) => {
-  const {
-    page = 1,
-    limit = 10,
-    sortBy = 'variants.insert_date',
-    sortOrder = -1,
-  } = options;
-
+  const { page = 1, limit = 10, sortBy = 'variants.insert_date', sortOrder = -1 } = options;
   const kw = keyword?.trim();
   if (!kw) {
-    return {
-      total: 0,
-      page: Number(page),
-      limit: Number(limit),
-      totalPages: 0,
-      variants: [],
-    };
+    return { total: 0, page: Number(page), limit: Number(limit), totalPages: 0, variants: [] };
   }
 
   const match = {
@@ -487,11 +513,7 @@ const searchVariants = async (keyword, options = {}) => {
 
   const [docs, totalAgg] = await Promise.all([
     Vehicle.aggregate(pipeline),
-    Vehicle.aggregate([
-      { $unwind: '$variants' },
-      { $match: match },
-      { $count: 'total' },
-    ]),
+    Vehicle.aggregate([{ $unwind: '$variants' }, { $match: match }, { $count: 'total' }]),
   ]);
 
   const total = totalAgg?.[0]?.total || 0;
@@ -504,291 +526,132 @@ const searchVariants = async (keyword, options = {}) => {
   };
 };
 
-/**
- * Filter on vehicle + variant together
- */
-const filterVariants = async (filters = {}, options = {}) => {
-  const {
-    brandId,
-    bodyType,
-    fuelTypes,
-    transmissions,
-    seatingCapacity,
-    priceMin,
-    priceMax,
-    availabilityStatus,
-    isElectric,
-  } = filters;
-
-  const {
-    page = 1,
-    limit = 10,
-    sortBy = 'variants.exShowroomPrice',
-    sortOrder = 1,
-  } = options;
-
-  const matchVehicle = {};
-  if (brandId) matchVehicle.brandId = new ObjectId(brandId);
-  if (bodyType) matchVehicle.bodyType = bodyType;
-  if (isElectric != null) matchVehicle.isElectric = isElectric === 'true' || isElectric === true;
-
-  const matchVariant = {};
-  if (availabilityStatus) matchVariant['variants.availabilityStatus'] = availabilityStatus;
-  if (seatingCapacity) matchVariant['variants.seatingCapacity'] = Number(seatingCapacity);
-
-  const fuels = toArray(fuelTypes);
-  if (fuels.length) matchVariant['variants.fuelType'] = { $in: fuels };
-
-  const trans = toArray(transmissions);
-  if (trans.length) matchVariant['variants.transmission'] = { $in: trans };
-
-  const min = safeNumber(priceMin);
-  const max = safeNumber(priceMax);
-  if (min != null || max != null) {
-    matchVariant['variants.exShowroomPrice'] = {};
-    if (min != null) matchVariant['variants.exShowroomPrice'].$gte = min;
-    if (max != null) matchVariant['variants.exShowroomPrice'].$lte = max;
+const filterVehicles = async (filters, { page = 1, limit = 10, sortBy = 'insert_date', sortOrder = -1 } = {}) => {
+  const query = {};
+  if (filters.brandId) query.brandId = new ObjectId(filters.brandId);
+  if (filters.bodyType) query.bodyType = filters.bodyType;
+  if (filters.priceMin || filters.priceMax) {
+    query.exShowroomMin = { $gte: safeNumber(filters.priceMin) || 0 };
+    query.exShowroomMax = { $lte: safeNumber(filters.priceMax) || Number.MAX_SAFE_INTEGER };
   }
 
-  const pipeline = [
-    { $match: matchVehicle },
-    { $unwind: '$variants' },
-    { $match: matchVariant },
-  ];
-
-  const [docs, totalAgg] = await Promise.all([
-    Vehicle.aggregate([
-      ...pipeline,
-      { $sort: { [sortBy]: Number(sortOrder) } },
-      { $skip: (page - 1) * limit },
-      { $limit: Number(limit) },
-      {
-        $project: {
-          vehicleId: '$_id',
-          vehicleName: '$name',
-          brandId: 1,
-          bodyType: 1,
-          variant: '$variants',
-        },
-      },
-    ]),
-    Vehicle.aggregate([
-      ...pipeline,
-      { $count: 'total' },
-    ]),
+  const skip = (page - 1) * limit;
+  const [vehicles, total] = await Promise.all([
+    Vehicle.find(query).sort({ [sortBy]: sortOrder }).skip(skip).limit(limit).lean(),
+    Vehicle.countDocuments(query),
   ]);
 
-  const total = totalAgg?.[0]?.total || 0;
   return {
     total,
     page: Number(page),
     limit: Number(limit),
     totalPages: Math.ceil(total / limit),
-    variants: docs,
+    vehicles,
   };
 };
 
-/**
- * Facets for sidebar (fuel, transmission, seating, availability, price buckets)
- */
-const getVariantFacets = async (filters = {}) => {
-  const {
-    brandId,
-    bodyType,
-    fuelTypes,
-    transmissions,
-    seatingCapacity,
-    priceMin,
-    priceMax,
-    availabilityStatus,
-    isElectric,
-  } = filters;
-
-  const matchVehicle = {};
-  if (brandId) matchVehicle.brandId = new ObjectId(brandId);
-  if (bodyType) matchVehicle.bodyType = bodyType;
-  if (isElectric != null) matchVehicle.isElectric = isElectric === 'true' || isElectric === true;
-
-  const matchVariant = {};
-  if (availabilityStatus) matchVariant['variants.availabilityStatus'] = availabilityStatus;
-  if (seatingCapacity) matchVariant['variants.seatingCapacity'] = Number(seatingCapacity);
-
-  const fuels = toArray(fuelTypes);
-  if (fuels.length) matchVariant['variants.fuelType'] = { $in: fuels };
-
-  const trans = toArray(transmissions);
-  if (trans.length) matchVariant['variants.transmission'] = { $in: trans };
-
-  const min = safeNumber(priceMin);
-  const max = safeNumber(priceMax);
-  if (min != null || max != null) {
-    matchVariant['variants.exShowroomPrice'] = {};
-    if (min != null) matchVariant['variants.exShowroomPrice'].$gte = min;
-    if (max != null) matchVariant['variants.exShowroomPrice'].$lte = max;
-  }
-
-  const PRICE_BUCKETS = [0, 5e5, 1e6, 2e6, 4e6, 1e7, 2e7];
-
-  const res = await Vehicle.aggregate([
-    { $match: matchVehicle },
-    { $unwind: '$variants' },
-    { $match: matchVariant },
-    {
-      $facet: {
-        fuelType: [
-          { $group: { _id: '$variants.fuelType', count: { $sum: 1 } } },
-          { $project: { _id: 0, fuelType: '$_id', count: 1 } },
-        ],
-        transmission: [
-          { $group: { _id: '$variants.transmission', count: { $sum: 1 } } },
-          { $project: { _id: 0, transmission: '$_id', count: 1 } },
-        ],
-        seatingCapacity: [
-          { $group: { _id: '$variants.seatingCapacity', count: { $sum: 1 } } },
-          { $project: { _id: 0, seatingCapacity: '$_id', count: 1 } },
-        ],
-        availability: [
-          { $group: { _id: '$variants.availabilityStatus', count: { $sum: 1 } } },
-          { $project: { _id: 0, availabilityStatus: '$_id', count: 1 } },
-        ],
-        priceBuckets: [
-          {
-            $bucket: {
-              groupBy: '$variants.exShowroomPrice',
-              boundaries: PRICE_BUCKETS,
-              default: 'others',
-              output: { count: { $sum: 1 } },
-            },
-          },
-        ],
-      },
-    },
+const getFilterFacets = async () => {
+  const [brands, bodyTypes] = await Promise.all([
+    Brand.find().select('name').lean(),
+    Vehicle.distinct('bodyType'),
   ]);
-
-  return res[0] || {
-    fuelType: [],
-    transmission: [],
-    seatingCapacity: [],
-    availability: [],
-    priceBuckets: [],
-  };
+  return { brands, bodyTypes };
 };
 
-/**
- * Compare VEHICLES: return vehicles + embedded variants + offers (vehicle-level)
- */
-const compareVehicles = async (vehicleIds = []) => {
-  const ids = vehicleIds.filter(ObjectId.isValid).map((id) => new ObjectId(id));
-  if (!ids.length) return [];
-
-  return Vehicle.aggregate([
-    { $match: { _id: { $in: ids } } },
-    {
-      $lookup: {
-        from: 'offers',
-        localField: '_id',
-        foreignField: 'applicable_vehicles',
-        as: 'offers',
-      },
-    },
-  ]);
-};
-
-/**
- * Compare VARIANTS: match inside embedded variants list
- */
 const compareVariants = async (variantIds = []) => {
-  const ids = variantIds.filter(ObjectId.isValid).map((id) => new ObjectId(id));
-  if (!ids.length) return [];
+  const ids = variantIds.map((id) => new ObjectId(id));
+  const vehicles = await Vehicle.find({ 'variants._id': { $in: ids } }).lean();
 
-  return Vehicle.aggregate([
-    { $unwind: '$variants' },
-    { $match: { 'variants._id': { $in: ids } } },
-    {
-      $lookup: {
-        from: 'offers',
-        let: { variantId: '$variants._id' },
-        pipeline: [
-          { $match: { $expr: { $in: ['$$variantId', '$applicable_variants'] } } },
-        ],
-        as: 'offers',
-      },
-    },
-    {
-      $lookup: {
-        from: 'cityprices',
-        localField: 'variants._id',
-        foreignField: 'variantId',
-        as: 'cityPrices',
-      },
-    },
-    {
-      $project: {
-        vehicleId: '$_id',
-        vehicleName: '$name',
-        brandId: 1,
-        bodyType: 1,
-        variant: '$variants',
-        offers: 1,
-        cityPrices: 1,
-      },
-    },
-  ]);
+  const results = [];
+  vehicles.forEach((v) => {
+    v.variants.forEach((variant) => {
+      if (ids.some((x) => String(x) === String(variant._id))) {
+        results.push({ vehicleId: v._id, vehicleName: v.name, variant });
+      }
+    });
+  });
+  return results;
 };
 
 /* -------------------------------------------------------------------------- */
 /* Similar & Alternatives                                                     */
 /* -------------------------------------------------------------------------- */
-const getSimilarVariants = async (vehicleId, variantId, limit = 10) => {
-  const v = await Vehicle.findById(vehicleId, { variants: 1 }).lean();
-  if (!v) return [];
 
-  const current = (v.variants || []).find((x) => String(x._id) === String(variantId));
+/**
+ * Return “similar” variants **inside the same vehicle** (same model) by lightly
+ * prioritising (fuelType, transmission) similarity, then by nearest price.
+ */
+export const getSimilarVariants = async (vehicleId, variantId, limit = 10) => {
+  if (!ObjectId.isValid(vehicleId) || !ObjectId.isValid(variantId)) return [];
+
+  const doc = await Vehicle.findById(vehicleId, { variants: 1 }).lean();
+  if (!doc) return [];
+
+  const current = (doc.variants || []).find(v => String(v._id) === String(variantId));
   if (!current) return [];
 
-  return (v.variants || [])
-    .filter((x) => String(x._id) !== String(variantId))
+  return (doc.variants || [])
+    .filter(v => String(v._id) !== String(variantId))
     .sort((a, b) => {
-      // crude prioritisation
-      const f1 = a.fuelType === current.fuelType ? 1 : 0;
-      const f2 = b.fuelType === current.fuelType ? 1 : 0;
-      if (f1 !== f2) return f2 - f1;
-      const t1 = a.transmission === current.transmission ? 1 : 0;
-      const t2 = b.transmission === current.transmission ? 1 : 0;
-      if (t1 !== t2) return t2 - t1;
+      // crude prioritisation: same fuelType, then same transmission, then price asc
+      const sameFuelA = a.fuelType === current.fuelType ? 1 : 0;
+      const sameFuelB = b.fuelType === current.fuelType ? 1 : 0;
+      if (sameFuelA !== sameFuelB) return sameFuelB - sameFuelA;
+
+      const sameTransA = a.transmission === current.transmission ? 1 : 0;
+      const sameTransB = b.transmission === current.transmission ? 1 : 0;
+      if (sameTransA !== sameTransB) return sameTransB - sameTransA;
+
       return (a.exShowroomPrice || 0) - (b.exShowroomPrice || 0);
     })
-    .slice(0, limit);
+    .slice(0, Number(limit));
 };
 
-const getAlternativeVariantsByPrice = async (variantId, delta = 0.15, limit = 10) => {
-  // Find the current variant and its price
-  const doc = await Vehicle.aggregate([
+/**
+ * Return “alternative” variants **across vehicles** in a ±delta price band
+ * (default 15%), preferring the same bodyType; falls back to any brand/vehicle
+ * within that band.
+ */
+export const getAlternativeVariantsByPrice = async (
+  variantId,
+  delta = 0.15,
+  limit = 10
+) => {
+  if (!ObjectId.isValid(variantId)) return [];
+
+  // find the host vehicle + the specific embedded variant
+  const host = await Vehicle.aggregate([
     { $unwind: '$variants' },
     { $match: { 'variants._id': new ObjectId(variantId) } },
-    { $project: { vehicleId: '$_id', bodyType: 1, brandId: 1, variant: '$variants' } },
+    {
+      $project: {
+        vehicleId: '$_id',
+        bodyType: 1,
+        brandId: 1,
+        variant: '$variants',
+      },
+    },
   ]);
 
-  if (!doc.length) return [];
-  const { vehicleId, bodyType, variant } = doc[0];
-  const price = variant.exShowroomPrice || 0;
-  const min = price * (1 - delta);
-  const max = price * (1 + delta);
+  if (!host.length) return [];
 
+  const { bodyType, variant } = host[0];
+  const basePrice = variant.exShowroomPrice || 0;
+  const min = basePrice * (1 - Number(delta));
+  const max = basePrice * (1 + Number(delta));
+
+  // search alternatives across all vehicles
   const alts = await Vehicle.aggregate([
     { $unwind: '$variants' },
     {
       $match: {
         'variants._id': { $ne: new ObjectId(variantId) },
         'variants.exShowroomPrice': { $gte: min, $lte: max },
+        ...(bodyType ? { bodyType } : {}),
       },
     },
-    // Prefer same body type if available
-    bodyType
-      ? { $match: { bodyType } }
-      : { $match: {} },
     { $sort: { 'variants.exShowroomPrice': 1 } },
-    { $limit: limit },
+    { $limit: Number(limit) },
     {
       $project: {
         vehicleId: '$_id',
@@ -804,134 +667,9 @@ const getAlternativeVariantsByPrice = async (variantId, delta = 0.15, limit = 10
 };
 
 /* -------------------------------------------------------------------------- */
-/* Leads / Analytics (optional to keep parity with old code)                  */
+/* Exports                                                                    */
 /* -------------------------------------------------------------------------- */
-const getLeadsForVehicle = async (vehicleId) => {
-  return Lead.find({ vehicleId: new ObjectId(vehicleId) }).populate('dealerId userId').lean();
-};
-
-const getVehicleAnalytics = async (vehicleId) => {
-  return Analytics.findOne({ vehicleId: new ObjectId(vehicleId) }).lean();
-};
-
-const incrementVehiclePopularity = async (vehicleId, field = 'views', inc = 1) => {
-  const allowed = ['views', 'leads', 'shortlists'];
-  const fld = allowed.includes(field) ? field : 'views';
-
-  return Vehicle.findByIdAndUpdate(
-    vehicleId,
-    { $inc: { [`popularity.${fld}`]: inc }, update_date: Date.now() },
-    { new: true }
-  ).lean();
-};
-
-const getVehicleReviews = async (vehicleId) => {
-  return Review.find({ vehicleId: new ObjectId(vehicleId) }).lean();
-};
-
-const getVehicleRatingAggregate = async (vehicleId) => {
-  const agg = await Review.aggregate([
-    { $match: { vehicleId: new ObjectId(vehicleId) } },
-    { $group: { _id: '$vehicleId', avg: { $avg: '$rating' }, count: { $sum: 1 } } },
-  ]);
-  return agg[0] || { avg: 0, count: 0 };
-};
-
-const updateVehicleRatingAggregate = async (vehicleId) => {
-  const { avg, count } = await getVehicleRatingAggregate(vehicleId);
-  await Vehicle.findByIdAndUpdate(vehicleId, {
-    $set: {
-      'ratings.userRatingAvg': avg || 0,
-      'ratings.totalUserReviews': count || 0,
-      update_date: Date.now(),
-    },
-  });
-  return { avg, count };
-};
-
-
-/**
- * Get the best on-road price for a given variant in a city.
- * It checks both city price and dealer inventory price and returns the lowest.
- */
-const getBestPriceForVariant = async (variantId, city = null) => {
-  if (!variantId || !ObjectId.isValid(variantId)) return null;
-
-  // Fetch city prices and dealer inventories
-  const [cityPrices, inventories] = await Promise.all([
-    getCityPricesForVariant(variantId, city),
-    getInventoriesForVariant(variantId, city),
-  ]);
-
-  let best = null;
-
-  // Compare all prices and pick the best
-  const consider = (price, source) => {
-    if (price == null) return;
-    if (!best || price < best.price) best = { price, source };
-  };
-
-  cityPrices.forEach((cp) => consider(cp.onRoadPrice ?? cp.price, { type: 'cityPrice', doc: cp }));
-  inventories.forEach((inv) => consider(inv.price, { type: 'inventory', doc: inv }));
-
-  return best;
-};
-
-/**
- * Get alternative variants based on price range (± delta% of the variant price).
- * It prioritizes alternatives from the same bodyType or brand.
- */
-const getAlternativeVariants = async (variantId, delta = 0.15, limit = 10) => {
-  if (!variantId || !ObjectId.isValid(variantId)) return [];
-
-  const variant = await Vehicle.findOne(
-    { 'variants._id': new ObjectId(variantId) },
-    { variants: 1, brandId: 1, bodyType: 1 }
-  ).lean();
-
-  if (!variant) return [];
-
-  // Find the specific variant within the vehicle
-  const targetVariant = variant.variants.find((v) => v._id.toString() === variantId.toString());
-  if (!targetVariant) return [];
-
-  const min = targetVariant.exShowroomPrice * (1 - delta);
-  const max = targetVariant.exShowroomPrice * (1 + delta);
-
-  // Aggregate all vehicles and filter variants
-  const alternatives = await Vehicle.aggregate([
-    { $match: { _id: { $ne: variant._id } } },
-    { $unwind: '$variants' },
-    {
-      $match: {
-        'variants.exShowroomPrice': { $gte: min, $lte: max },
-        $or: [
-          { bodyType: variant.bodyType },
-          { brandId: variant.brandId },
-        ],
-      },
-    },
-    { $limit: limit },
-    {
-      $project: {
-        _id: 0,
-        vehicleId: '$_id',
-        vehicleName: '$name',
-        variant: '$variants',
-        brandId: 1,
-        bodyType: 1,
-      },
-    },
-  ]);
-
-  return alternatives;
-};
-
-/* -------------------------------------------------------------------------- */
-/* Export                                                                     */
-/* -------------------------------------------------------------------------- */
-export const vehicleService = {
-  // Vehicle CRUD
+export const vehicleService={
   createVehicle,
   getAllVehicles,
   getVehicleById,
@@ -939,57 +677,34 @@ export const vehicleService = {
   updateVehicle,
   deleteVehicle,
   getVehiclesByBrandId,
-  //getBestPriceForVariant,
-  getAlternativeVariants,
-
-
-  // Variants (embedded)
   addVariant,
   updateVariant,
   deleteVariant,
   bulkAddVariants,
   bulkUpdateVariants,
-
-  // Prices
-  recalcVehiclePriceRange,
   getCityPrices,
   getCityPriceForVariant,
+  getInventoriesForVariant,
+  getBestPriceForVariant,
   getCheapestCityPriceForVariant,
   getBestOnRoadPriceForVariant,
-
-  // Offers
   getAllOffersForVariant,
-
-  // Reviews & Ratings (variant-level & vehicle-level)
   getVariantReviews,
   getVariantRatingAggregate,
   updateVariantRatingAggregate,
   getVehicleReviews,
   getVehicleRatingAggregate,
   updateVehicleRatingAggregate,
-
-  // Popularity
   incrementVariantPopularity,
   incrementVehiclePopularity,
   getPopularVariants,
-
-  // Full Vehicle Detail
   getVehicleFullDetail,
-
-  // Search / Filter / Facets / Compare
   searchVariants,
-  filterVariants,
-  getVariantFacets,
-  compareVehicles,
+  filterVehicles,
+  getFilterFacets,
   compareVariants,
-
-  // Similar & Alternatives
   getSimilarVariants,
   getAlternativeVariantsByPrice,
-
-  // Leads / Analytics
-  getLeadsForVehicle,
-  getVehicleAnalytics,
 };
 
 export default vehicleService;

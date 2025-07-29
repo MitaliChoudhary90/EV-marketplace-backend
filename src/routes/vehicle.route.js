@@ -8,10 +8,10 @@ const router = express.Router();
 /*                               VEHICLE CRUD                                 */
 /* -------------------------------------------------------------------------- */
 router.post('/', vehicleController.createVehicle);
-router.get('/', vehicleController.getAllVehicles);
+router.get('/list', vehicleController.getAllVehicles);
 router.get('/brand/:brandId', vehicleController.getVehiclesByBrandId);
 router.get('/:vehicleId', vehicleController.getVehicleById);
-router.patch('/:vehicleId', vehicleController.updateVehicle);
+router.put('/:vehicleId', vehicleController.updateVehicle);
 router.delete('/:vehicleId', vehicleController.deleteVehicle);
 router.get('/slug/:slug', vehicleController.getVehicleBySlug);
 
