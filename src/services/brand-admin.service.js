@@ -12,9 +12,39 @@ const createBrand = async (brandData) => {
   return await newBrand.save();
 };
 
-const getAllBrands = async () => {
-  return await brandAminSchemas.find();
+const getAllBrands = async ({ search = '', page = 1, limit = 10 }) => {
+  page = Number(page);
+  limit = Number(limit);
+  const skip = (page - 1) * limit;
+
+  const query = {};
+
+  if (search) {
+    const searchRegex = new RegExp(search, 'i');
+    query.$or = [
+      { name: searchRegex },
+      { email: searchRegex },
+      { brandCode: searchRegex },
+      { category: searchRegex },
+      { status: searchRegex },
+    ];
+  }
+
+  const [brands, total] = await Promise.all([
+    brandAminSchemas.find(query).skip(skip).limit(limit).sort({ insert_date: -1 }),
+    brandAminSchemas.countDocuments(query),
+  ]);
+
+  return {
+    data: brands,
+    totalItems: total,
+    currentPage: page,
+    totalPages: Math.ceil(total / limit),
+    pageSize: limit,
+  };
 };
+
+
 
 // ✅ brandAminSchemas Login
 const loginAdminBrand = async (req, res) => {

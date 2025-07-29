@@ -42,19 +42,32 @@ const loginBrand = async (req, res) => {
 // ✅ Get all brands
 const getAllBrands = async (req, res) => {
   try {
-    const brands = await services.brandAdmin.getAllBrands();
+    const search = req.query.search || '';
+    const page = Math.max(parseInt(req.query.page) || 1, 1);
+    const limit = Math.max(parseInt(req.query.limit) || 10, 1);
 
-    res.status(200).json({
-      success: true,
-      data: brands,
-    });
+    const { data, totalItems, currentPage, pageSize } = await services.brandAdmin.getAllBrands({ search, page, limit });
+
+res.status(200).json({
+  success: true,
+  message: 'Brands fetched successfully',
+  result: {
+    data,
+    total: totalItems,
+    page: currentPage,
+    limit: pageSize,
+  },
+});
   } catch (error) {
+    console.error('[getAllBrands]', error); // Optional
     res.status(500).json({
       success: false,
       message: error.message || 'Failed to fetch brands',
     });
   }
 };
+
+
 
 // ✅ Get a brand by ID
 const getBrandById = async (req, res) => {
