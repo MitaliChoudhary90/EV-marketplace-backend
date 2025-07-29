@@ -1,5 +1,4 @@
 import express from 'express';
-import { Router } from 'express';
 import { vehicleController } from '../controllers/vehicle.controller.js';
 import { vehicleUpload } from '../middlewares/multerConfig.js';
 
@@ -8,13 +7,13 @@ const router = express.Router();
 /* -------------------------------------------------------------------------- */
 /*                               VEHICLE CRUD                                 */
 /* -------------------------------------------------------------------------- */
-router.post('/', vehicleController.createVehicle);            // Create Vehicle
-router.get('/', vehicleController.getAllVehicles);            // Get All Vehicles
-router.get('/brand/:brandId', vehicleController.getVehiclesByBrandId); // By Brand
-router.get('/:vehicleId', vehicleController.getVehicleById);  // Get Vehicle by ID
-router.patch('/:vehicleId', vehicleController.updateVehicle); // Update Vehicle
-router.delete('/:vehicleId', vehicleController.deleteVehicle);// Delete Vehicle
-router.get('/slug/:slug', vehicleController.getVehicleBySlug);// Get by Slug
+router.post('/', vehicleController.createVehicle);
+router.get('/', vehicleController.getAllVehicles);
+router.get('/brand/:brandId', vehicleController.getVehiclesByBrandId);
+router.get('/:vehicleId', vehicleController.getVehicleById);
+router.patch('/:vehicleId', vehicleController.updateVehicle);
+router.delete('/:vehicleId', vehicleController.deleteVehicle);
+router.get('/slug/:slug', vehicleController.getVehicleBySlug);
 
 /* -------------------------------------------------------------------------- */
 /*                            VARIANT (EMBEDDED) CRUD                         */
@@ -32,8 +31,8 @@ router.patch('/:vehicleId/variants/bulk', vehicleController.bulkUpdateVariants);
 /* -------------------------------------------------------------------------- */
 router.get('/:vehicleId/variants/:variantId/city-prices', vehicleController.getCityPricesForVariant);
 router.post('/:vehicleId/variants/:variantId/city-prices', vehicleController.addOrUpdateCityPrice);
-router.get('/:vehicleId/variants/:variantId/cheapest-price', vehicleController.getCheapestCityPrice);
-router.get('/:vehicleId/variants/:variantId/best-onroad-price', vehicleController.getBestPriceForVariant);
+router.get('/:vehicleId/variants/:variantId/cheapest-price', vehicleController.getCheapestCityPriceForVariant);
+router.get('/:vehicleId/variants/:variantId/best-price', vehicleController.getBestPriceForVariant);
 
 // Recalculate price range
 router.post('/:vehicleId/recalculate-price', vehicleController.recalcVehiclePriceRange);
@@ -92,4 +91,3 @@ router.get('/:vehicleId/leads', vehicleController.getLeadsForVehicle);
 router.get('/:vehicleId/analytics', vehicleController.getVehicleAnalytics);
 
 export default router;
-

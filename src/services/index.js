@@ -1,5 +1,5 @@
-import {AdminService} from './admin.service.js';
-import {reviewService} from './review.service.js';
+import { AdminService } from './admin.service.js';
+import { reviewService } from './review.service.js';
 import { BrandAdminService } from './brand-admin.service.js';
 import { dealerService } from './dealer.service.js';
 import { vehicleService } from './vehicle.service.js';
@@ -10,10 +10,11 @@ import { inventoryService } from './inventory.service.js';
 import { analyticsService } from './analytics.service.js';
 import { reportService } from './report.service.js';
 import { userService } from './user.service.js';
-import { cityPriceService} from './cityPrice.service.js';
+import { cityPriceService } from './cityPrice.service.js';
 import { dealerAdminService } from './dealer-admin.service.js';
 
-export default {
+
+export const services = {
   user: userService,
   dealer: dealerService,
   vehicle: vehicleService,
@@ -24,8 +25,10 @@ export default {
   analytics: analyticsService,
   report: reportService,
   cityPrice: cityPriceService,
-  review:reviewService,
+  review: reviewService,
   admin: AdminService,
-  brandAdminService: BrandAdminService,
+  brandAdmin: BrandAdminService,  // Changed from brandAdminService to brandAdmin for consistency
   dealerAdmin: dealerAdminService
 };
+
+export default services;

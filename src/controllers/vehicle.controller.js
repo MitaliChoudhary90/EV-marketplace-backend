@@ -1,7 +1,4 @@
-// src/controllers/vehicle.controller.js
-import services from '../services/index.js';
-
-const { vehicle: vehicleService } = services;
+import  services  from '../services/index.js';
 
 /* -------------------------------------------------------------------------- */
 /* Small helpers                                                              */
@@ -32,7 +29,7 @@ const pag = (q) => ({
 
 const createVehicle = async (req, res, next) => {
   try {
-    const data = await vehicleService.createVehicle(req.body);
+    const data = await services.vehicle.createVehicle(req.body);
     res.status(201).json({ success: true, message: 'Vehicle created', data });
   } catch (err) {
     next(err);
@@ -44,7 +41,7 @@ const getAllVehicles = async (req, res, next) => {
     const { page, limit } = pag(req.query);
     const { sortBy = 'insert_date', sortOrder = -1, select } = req.query;
 
-    const data = await vehicleService.getAllVehicles(
+    const data = await services.vehicle.getAllVehicles(
       {},
       { page, limit, sortBy, sortOrder, select }
     );
@@ -56,7 +53,7 @@ const getAllVehicles = async (req, res, next) => {
 
 const getVehicleById = async (req, res, next) => {
   try {
-    const data = await vehicleService.getVehicleById(req.params.vehicleId);
+    const data = await services.vehicle.getVehicleById(req.params.vehicleId);
     if (!data) return res.status(404).json({ success: false, message: 'Vehicle not found' });
     res.json({ success: true, data });
   } catch (err) {
@@ -66,7 +63,7 @@ const getVehicleById = async (req, res, next) => {
 
 const getVehicleBySlug = async (req, res, next) => {
   try {
-    const data = await vehicleService.getVehicleBySlug(req.params.slug);
+    const data = await services.vehicle.getVehicleBySlug(req.params.slug);
     if (!data) return res.status(404).json({ success: false, message: 'Vehicle not found' });
     res.json({ success: true, data });
   } catch (err) {
@@ -76,7 +73,7 @@ const getVehicleBySlug = async (req, res, next) => {
 
 const updateVehicle = async (req, res, next) => {
   try {
-    const data = await vehicleService.updateVehicle(req.params.vehicleId, req.body);
+    const data = await services.vehicle.updateVehicle(req.params.vehicleId, req.body);
     if (!data) return res.status(404).json({ success: false, message: 'Vehicle not found' });
     res.json({ success: true, message: 'Vehicle updated', data });
   } catch (err) {
@@ -86,7 +83,7 @@ const updateVehicle = async (req, res, next) => {
 
 const deleteVehicle = async (req, res, next) => {
   try {
-    const data = await vehicleService.deleteVehicle(req.params.vehicleId);
+    const data = await services.vehicle.deleteVehicle(req.params.vehicleId);
     if (!data) return res.status(404).json({ success: false, message: 'Vehicle not found' });
     res.json({ success: true, message: 'Vehicle deleted' });
   } catch (err) {
@@ -97,7 +94,7 @@ const deleteVehicle = async (req, res, next) => {
 const getVehiclesByBrandId = async (req, res, next) => {
   try {
     const { page, limit } = pag(req.query);
-    const data = await vehicleService.getVehiclesByBrandId(req.params.brandId, { page, limit });
+    const data = await services.vehicle.getVehiclesByBrandId(req.params.brandId, { page, limit });
     res.json({ success: true, ...data });
   } catch (err) {
     next(err);
@@ -110,7 +107,7 @@ const getVehiclesByBrandId = async (req, res, next) => {
 
 const addVariant = async (req, res, next) => {
   try {
-    const data = await vehicleService.addVariant(req.params.vehicleId, req.body);
+    const data = await services.vehicle.addVariant(req.params.vehicleId, req.body);
     res.status(201).json({ success: true, message: 'Variant added', data });
   } catch (err) {
     next(err);
@@ -119,7 +116,7 @@ const addVariant = async (req, res, next) => {
 
 const updateVariant = async (req, res, next) => {
   try {
-    const data = await vehicleService.updateVariant(
+    const data = await services.vehicle.updateVariant(
       req.params.vehicleId,
       req.params.variantId,
       req.body
@@ -133,7 +130,7 @@ const updateVariant = async (req, res, next) => {
 
 const deleteVariant = async (req, res, next) => {
   try {
-    const data = await vehicleService.deleteVariant(req.params.vehicleId, req.params.variantId);
+    const data = await services.vehicle.deleteVariant(req.params.vehicleId, req.params.variantId);
     if (!data) return res.status(404).json({ success: false, message: 'Vehicle/Variant not found' });
     res.json({ success: true, message: 'Variant deleted', data });
   } catch (err) {
@@ -141,49 +138,9 @@ const deleteVariant = async (req, res, next) => {
   }
 };
 
-const getAlternativeVariants = async (req, res) => {
-  try {
-    const { variantId } = req.params;
-    const { delta = 0.15, limit = 8 } = req.query;  // default 15% price range, limit 8
-
-    const alternatives = await vehicleService.getAlternativeVariants(
-      variantId,
-      parseFloat(delta),
-      parseInt(limit)
-    );
-
-    if (!alternatives.length) {
-      return res.status(404).json({ message: "No alternative variants found" });
-    }
-
-    res.status(200).json(alternatives);
-  } catch (error) {
-    console.error("Error fetching alternative variants:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
-  }
-};
-
-const getBestPriceForVariant = async (req, res) => {
-  try {
-    const { variantId } = req.params;
-    const { city } = req.query; // Optional city filter
-
-    const bestPrice = await vehicleService.getBestPriceForVariant(variantId, city);
-
-    if (!bestPrice) {
-      return res.status(404).json({ message: 'No best price found for this variant' });
-    }
-
-    res.status(200).json(bestPrice);
-  } catch (error) {
-    console.error('Error fetching best on-road price:', error);
-    res.status(500).json({ message: 'Server error', error: error.message });
-  }
-};
-
 const bulkAddVariants = async (req, res, next) => {
   try {
-    const data = await vehicleService.bulkAddVariants(req.params.vehicleId, req.body.variants || []);
+    const data = await services.vehicle.bulkAddVariants(req.params.vehicleId, req.body.variants || []);
     res.status(201).json({ success: true, message: 'Variants added', data });
   } catch (err) {
     next(err);
@@ -192,7 +149,7 @@ const bulkAddVariants = async (req, res, next) => {
 
 const bulkUpdateVariants = async (req, res, next) => {
   try {
-    const data = await vehicleService.bulkUpdateVariants(
+    const data = await services.vehicle.bulkUpdateVariants(
       req.params.vehicleId,
       req.body.variants || []
     );
@@ -208,7 +165,7 @@ const bulkUpdateVariants = async (req, res, next) => {
 
 const recalcVehiclePriceRange = async (req, res, next) => {
   try {
-    const data = await vehicleService.recalcVehiclePriceRange(req.params.vehicleId);
+    const data = await services.vehicle.recalcVehiclePriceRange(req.params.vehicleId);
     res.json({ success: true, message: 'Price range recalculated', data });
   } catch (err) {
     next(err);
@@ -217,7 +174,7 @@ const recalcVehiclePriceRange = async (req, res, next) => {
 
 const getCityPricesForVariant = async (req, res, next) => {
   try {
-    const data = await vehicleService.getCityPrices(req.params.variantId, req.query.city);
+    const data = await services.vehicle.getCityPrices(req.params.variantId, req.query.city);
     res.json({ success: true, data });
   } catch (err) {
     next(err);
@@ -226,7 +183,7 @@ const getCityPricesForVariant = async (req, res, next) => {
 
 const addOrUpdateCityPrice = async (req, res, next) => {
   try {
-    const data = await vehicleService.setCityPriceForVariant(req.params.variantId, req.body);
+    const data = await services.vehicle.getCityPriceForVariant(req.params.variantId, req.body);
     res.status(201).json({ success: true, message: 'City price upserted', data });
   } catch (err) {
     next(err);
@@ -235,7 +192,7 @@ const addOrUpdateCityPrice = async (req, res, next) => {
 
 const getCheapestCityPriceForVariant = async (req, res, next) => {
   try {
-    const data = await vehicleService.getCheapestCityPriceForVariant(
+    const data = await services.vehicle.getCheapestCityPriceForVariant(
       req.params.variantId,
       req.query.city
     );
@@ -245,19 +202,16 @@ const getCheapestCityPriceForVariant = async (req, res, next) => {
   }
 };
 
-const getBestOnRoadPriceForVariant = async (req, res, next) => {
+const getBestPriceForVariant = async (req, res, next) => {
   try {
-    const data = await vehicleService.getBestOnRoadPriceForVariant(
-      req.params.variantId,
-      req.query.city
-    );
+    const { variantId } = req.params;
+    const { city } = req.query;
+    const data = await services.vehicle.getBestPriceForVariant(variantId, city);
     res.json({ success: true, data });
   } catch (err) {
     next(err);
   }
 };
-
-
 
 /* -------------------------------------------------------------------------- */
 /* Offers                                                                     */
@@ -265,7 +219,7 @@ const getBestOnRoadPriceForVariant = async (req, res, next) => {
 
 const getAllOffersForVariant = async (req, res, next) => {
   try {
-    const data = await vehicleService.getAllOffersForVariant(req.params.variantId);
+    const data = await services.vehicle.getAllOffersForVariant(req.params.variantId);
     res.json({ success: true, data });
   } catch (err) {
     next(err);
@@ -278,7 +232,7 @@ const getAllOffersForVariant = async (req, res, next) => {
 
 const getVariantReviews = async (req, res, next) => {
   try {
-    const data = await vehicleService.getVariantReviews(req.params.variantId);
+    const data = await services.vehicle.getVariantReviews(req.params.variantId);
     res.json({ success: true, data });
   } catch (err) {
     next(err);
@@ -287,7 +241,7 @@ const getVariantReviews = async (req, res, next) => {
 
 const getVariantRatingAggregate = async (req, res, next) => {
   try {
-    const data = await vehicleService.getVariantRatingAggregate(req.params.variantId);
+    const data = await services.vehicle.getVariantRatingAggregate(req.params.variantId);
     res.json({ success: true, data });
   } catch (err) {
     next(err);
@@ -296,7 +250,7 @@ const getVariantRatingAggregate = async (req, res, next) => {
 
 const updateVariantRatingAggregate = async (req, res, next) => {
   try {
-    const data = await vehicleService.updateVariantRatingAggregate(req.params.variantId);
+    const data = await services.vehicle.updateVariantRatingAggregate(req.params.variantId);
     res.json({ success: true, message: 'Variant rating aggregate updated', data });
   } catch (err) {
     next(err);
@@ -305,7 +259,7 @@ const updateVariantRatingAggregate = async (req, res, next) => {
 
 const getVehicleReviews = async (req, res, next) => {
   try {
-    const data = await vehicleService.getVehicleReviews(req.params.vehicleId);
+    const data = await services.vehicle.getVehicleReviews(req.params.vehicleId);
     res.json({ success: true, data });
   } catch (err) {
     next(err);
@@ -314,7 +268,7 @@ const getVehicleReviews = async (req, res, next) => {
 
 const getVehicleRatingAggregate = async (req, res, next) => {
   try {
-    const data = await vehicleService.getVehicleRatingAggregate(req.params.vehicleId);
+    const data = await services.vehicle.getVehicleRatingAggregate(req.params.vehicleId);
     res.json({ success: true, data });
   } catch (err) {
     next(err);
@@ -323,7 +277,7 @@ const getVehicleRatingAggregate = async (req, res, next) => {
 
 const updateVehicleRatingAggregate = async (req, res, next) => {
   try {
-    const data = await vehicleService.updateVehicleRatingAggregate(req.params.vehicleId);
+    const data = await services.vehicle.updateVehicleRatingAggregate(req.params.vehicleId);
     res.json({ success: true, message: 'Vehicle rating aggregate updated', data });
   } catch (err) {
     next(err);
@@ -337,7 +291,7 @@ const updateVehicleRatingAggregate = async (req, res, next) => {
 const incrementVariantPopularity = async (req, res, next) => {
   try {
     const { field = 'views', inc = 1 } = req.body;
-    const data = await vehicleService.incrementVariantPopularity(
+    const data = await services.vehicle.incrementVariantPopularity(
       req.params.vehicleId,
       req.params.variantId,
       field,
@@ -352,7 +306,7 @@ const incrementVariantPopularity = async (req, res, next) => {
 const incrementVehiclePopularity = async (req, res, next) => {
   try {
     const { field = 'views', inc = 1 } = req.body;
-    const data = await vehicleService.incrementVehiclePopularity(
+    const data = await services.vehicle.incrementVehiclePopularity(
       req.params.vehicleId,
       field,
       inc
@@ -366,7 +320,7 @@ const incrementVehiclePopularity = async (req, res, next) => {
 const getPopularVariants = async (req, res, next) => {
   try {
     const limit = num(req.query.limit, 10);
-    const data = await vehicleService.getPopularVariants(limit);
+    const data = await services.vehicle.getPopularVariants(limit);
     res.json({ success: true, data });
   } catch (err) {
     next(err);
@@ -380,7 +334,7 @@ const getPopularVariants = async (req, res, next) => {
 const getVehicleFullDetail = async (req, res, next) => {
   try {
     const { city } = req.query;
-    const data = await vehicleService.getVehicleFullDetail(req.params.vehicleId, { city });
+    const data = await services.vehicle.getVehicleFullDetail(req.params.vehicleId, { city });
     if (!data) return res.status(404).json({ success: false, message: 'Vehicle not found' });
     res.json({ success: true, data });
   } catch (err) {
@@ -396,7 +350,7 @@ const searchVariants = async (req, res, next) => {
   try {
     const { page, limit } = pag(req.query);
     const { sortBy, sortOrder } = req.query;
-    const data = await vehicleService.searchVariants(req.query.keyword, {
+    const data = await services.vehicle.searchVariants(req.query.keyword, {
       page,
       limit,
       sortBy,
@@ -429,7 +383,7 @@ const filterVariants = async (req, res, next) => {
       sortOrder: req.query.sortOrder,
     };
 
-    const data = await vehicleService.filterVariants(filters, options);
+    const data = await services.vehicle.filterVariants(filters, options);
     res.json({ success: true, ...data });
   } catch (err) {
     next(err);
@@ -449,7 +403,7 @@ const getVariantFacets = async (req, res, next) => {
       availabilityStatus: req.query.availabilityStatus,
       isElectric: req.query.isElectric,
     };
-    const data = await vehicleService.getVariantFacets(filters);
+    const data = await services.vehicle.getVariantFacets(filters);
     res.json({ success: true, data });
   } catch (err) {
     next(err);
@@ -459,7 +413,7 @@ const getVariantFacets = async (req, res, next) => {
 const compareVehicles = async (req, res, next) => {
   try {
     const { vehicleIds } = req.body;
-    const data = await vehicleService.compareVehicles(vehicleIds || []);
+    const data = await services.vehicle.compareVehicles(vehicleIds || []);
     res.json({ success: true, data });
   } catch (err) {
     next(err);
@@ -469,7 +423,7 @@ const compareVehicles = async (req, res, next) => {
 const compareVariants = async (req, res, next) => {
   try {
     const { variantIds } = req.body;
-    const data = await vehicleService.compareVariants(variantIds || []);
+    const data = await services.vehicle.compareVariants(variantIds || []);
     res.json({ success: true, data });
   } catch (err) {
     next(err);
@@ -483,7 +437,7 @@ const compareVariants = async (req, res, next) => {
 const getSimilarVariants = async (req, res, next) => {
   try {
     const limit = num(req.query.limit, 10);
-    const data = await vehicleService.getSimilarVariants(
+    const data = await services.vehicle.getSimilarVariants(
       req.params.vehicleId,
       req.params.variantId,
       limit
@@ -494,11 +448,11 @@ const getSimilarVariants = async (req, res, next) => {
   }
 };
 
-const getAlternativeVariantsByPrice = async (req, res, next) => {
+const getAlternativeVariants = async (req, res, next) => {
   try {
     const limit = num(req.query.limit, 10);
     const delta = num(req.query.delta, 0.15);
-    const data = await vehicleService.getAlternativeVariantsByPrice(
+    const data = await services.vehicle.getAlternativeVariants(
       req.params.variantId,
       delta,
       limit
@@ -515,7 +469,7 @@ const getAlternativeVariantsByPrice = async (req, res, next) => {
 
 const getLeadsForVehicle = async (req, res, next) => {
   try {
-    const data = await vehicleService.getLeadsForVehicle(req.params.vehicleId);
+    const data = await services.vehicle.getLeadsForVehicle(req.params.vehicleId);
     res.json({ success: true, data });
   } catch (err) {
     next(err);
@@ -524,7 +478,7 @@ const getLeadsForVehicle = async (req, res, next) => {
 
 const getVehicleAnalytics = async (req, res, next) => {
   try {
-    const data = await vehicleService.getVehicleAnalytics(req.params.vehicleId);
+    const data = await services.vehicle.getVehicleAnalytics(req.params.vehicleId);
     res.json({ success: true, data });
   } catch (err) {
     next(err);
@@ -544,14 +498,11 @@ export const vehicleController = {
   updateVehicle,
   deleteVehicle,
   getVehiclesByBrandId,
-  getAlternativeVariants,
-  getBestPriceForVariant,
 
   // Variants
   addVariant,
   updateVariant,
   deleteVariant,
-  
   bulkAddVariants,
   bulkUpdateVariants,
 
@@ -560,7 +511,7 @@ export const vehicleController = {
   getCityPricesForVariant,
   addOrUpdateCityPrice,
   getCheapestCityPriceForVariant,
-  getBestOnRoadPriceForVariant,
+  getBestPriceForVariant,
 
   // Offers
   getAllOffersForVariant,
@@ -590,11 +541,9 @@ export const vehicleController = {
 
   // Similar / Alternatives
   getSimilarVariants,
-  getAlternativeVariantsByPrice,
+  getAlternativeVariants,
 
   // Leads / Analytics
   getLeadsForVehicle,
   getVehicleAnalytics,
 };
-
-export default vehicleController;
