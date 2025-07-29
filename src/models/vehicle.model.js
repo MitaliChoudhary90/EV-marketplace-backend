@@ -89,7 +89,14 @@ const VehicleSchema = new Schema({
   }],
 
     // Media
-    images: [String],
+    images: [
+  {
+    url: { type: String, required: true },
+    isPrimary: { type: Boolean, default: false },
+    label: { type: String }
+  }
+],
+
     videos: [String],
 
   // User Interaction Metrics
