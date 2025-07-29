@@ -97,8 +97,40 @@ const createVehicle = async (data) => {
 };
 
 const getAllVehicles = async (query = {}, options = {}) => {
-  const { page = 1, limit = 10, sortBy = 'insert_date', sortOrder = -1, select } = options;
+  const {
+    page = 1,
+    limit = 10,
+    sortBy = 'insert_date',
+    sortOrder = -1,
+    select,
+    search,
+  } = options;
+
   const skip = (page - 1) * limit;
+
+  // Flexible search across multiple fields using RegExp
+  if (search) {
+    const searchRegex = new RegExp(search, 'i'); // case-insensitive
+    query.$or = [
+      { name: searchRegex },
+      { variantName: searchRegex },
+      { segment: searchRegex },
+      { bodyType: searchRegex },
+      { fuelTypes: searchRegex },
+      { transmissionTypes: searchRegex },
+      { drivetrain: searchRegex },
+      { status: searchRegex },
+      { availabilityStatus: searchRegex },
+      { 'evSpecs.batteryCapacity': searchRegex },
+      { 'engineSpecs.engineType': searchRegex },
+      { 'performance.topSpeed': searchRegex },
+      { 'features.comfort': searchRegex },
+      { 'features.safety': searchRegex },
+      { tags: searchRegex },
+      { metaTitle: searchRegex },
+      { metaDescription: searchRegex },
+    ];
+  }
 
   const [vehicles, total] = await Promise.all([
     Vehicle.find(query)
@@ -118,6 +150,8 @@ const getAllVehicles = async (query = {}, options = {}) => {
     vehicles,
   };
 };
+
+
 
 const getVehicleById = (id) => Vehicle.findById(id).lean();
 const getVehicleBySlug = (slug) => Vehicle.findOne({ slug }).lean();

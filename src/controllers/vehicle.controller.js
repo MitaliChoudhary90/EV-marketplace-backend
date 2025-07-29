@@ -37,19 +37,35 @@ const createVehicle = async (req, res, next) => {
 };
 
 const getAllVehicles = async (req, res, next) => {
-  try {
-    const { page, limit } = pag(req.query);
-    const { sortBy = 'insert_date', sortOrder = -1, select } = req.query;
-
-    const data = await services.vehicle.getAllVehicles(
-      {},
-      { page, limit, sortBy, sortOrder, select }
-    );
-    res.json({ success: true, ...data });
-  } catch (err) {
-    next(err);
-  }
-};
+    try {
+      const { page, limit } = pag(req.query);
+      const sortBy = req.query.sortBy || 'insert_date';
+      const sortOrder = [1, -1].includes(parseInt(req.query.sortOrder)) ? parseInt(req.query.sortOrder) : -1;
+      const select = req.query.select?.split(',').join(' ') || '';
+      const search = req.query.search || '';
+  
+      const { vehicles, total } = await services.vehicle.getAllVehicles(
+        {}, // additional filters can be added here
+        { page, limit, sortBy, sortOrder, select, search }
+      );
+  
+      res.status(200).json({
+        success: true,
+        message: 'Vehicles fetched successfully',
+        result: {
+          data: vehicles,
+          total,
+          page,
+          limit,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  };
+  
+  
+  
 
 const getVehicleById = async (req, res, next) => {
   try {
