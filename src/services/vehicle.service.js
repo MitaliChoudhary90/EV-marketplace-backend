@@ -96,61 +96,41 @@ const createVehicle = async (data) => {
   return vehicle;
 };
 
-const getAllVehicles = async (query = {}, options = {}) => {
+
+const getAllVehicles = async (filters, options) => {
   const {
     page = 1,
     limit = 10,
     sortBy = 'insert_date',
     sortOrder = -1,
-    select,
-    search,
+    select = '',
+    search = '',
+    city = null,
   } = options;
 
-  const skip = (page - 1) * limit;
+  const query = { isDeleted: false, ...filters };
 
-  // Flexible search across multiple fields using RegExp
   if (search) {
-    const searchRegex = new RegExp(search, 'i'); // case-insensitive
-    query.$or = [
-      { name: searchRegex },
-      { variantName: searchRegex },
-      { segment: searchRegex },
-      { bodyType: searchRegex },
-      { fuelTypes: searchRegex },
-      { transmissionTypes: searchRegex },
-      { drivetrain: searchRegex },
-      { status: searchRegex },
-      { availabilityStatus: searchRegex },
-      { 'evSpecs.batteryCapacity': searchRegex },
-      { 'engineSpecs.engineType': searchRegex },
-      { 'performance.topSpeed': searchRegex },
-      { 'features.comfort': searchRegex },
-      { 'features.safety': searchRegex },
-      { tags: searchRegex },
-      { metaTitle: searchRegex },
-      { metaDescription: searchRegex },
-    ];
+    query.name = new RegExp(search, 'i');
   }
 
-  const [vehicles, total] = await Promise.all([
-    Vehicle.find(query)
-      .select(select || '')
-      .sort({ [sortBy]: Number(sortOrder) })
-      .skip(skip)
-      .limit(Number(limit))
-      .lean(),
-    Vehicle.countDocuments(query),
-  ]);
+  const sortOptions = {};
+  sortOptions[sortBy] = sortOrder;
 
-  return {
-    total,
-    page: Number(page),
-    limit: Number(limit),
-    totalPages: Math.ceil(total / limit),
-    vehicles,
-  };
+  const projection = select || '';
+
+  const skip = (parseInt(page) - 1) * parseInt(limit);
+
+  const vehicles = await Vehicle.find(query)
+    .select(projection)
+    .sort(sortOptions)
+    .skip(skip)
+    .limit(parseInt(limit));
+
+  const total = await Vehicle.countDocuments(query);
+
+  return { vehicles, total };
 };
-
 
 
 const getVehicleById = (id) => Vehicle.findById(id).lean();
