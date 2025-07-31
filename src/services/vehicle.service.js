@@ -636,6 +636,82 @@ const filterVehicles = async (filters, { page = 1, limit = 10, sortBy = 'insert_
   };
 };
 
+const filterVariants = async (filters, options) => {
+  const {
+    brandId,
+    bodyType,
+    fuelTypes,
+    transmissions,
+    seatingCapacity,
+    priceMin,
+    priceMax,
+    availabilityStatus,
+    isElectric,
+  } = filters;
+
+  const matchStage = {
+    'variants.isDeleted': { $ne: true }, // only non-deleted
+  };
+
+  if (brandId) matchStage.brandId = new ObjectId(brandId);
+  if (bodyType) matchStage.bodyType = bodyType;
+  if (isElectric !== undefined) matchStage.isElectric = isElectric === 'true';
+  if (seatingCapacity) matchStage['variants.seatingCapacity'] = +seatingCapacity;
+  if (availabilityStatus) matchStage['variants.availabilityStatus'] = availabilityStatus;
+  if (fuelTypes?.length) matchStage['variants.fuelType'] = { $in: fuelTypes };
+  if (transmissions?.length) matchStage['variants.transmission'] = { $in: transmissions };
+  if (priceMin || priceMax) {
+    matchStage['variants.exShowroomPrice'] = {};
+    if (priceMin) matchStage['variants.exShowroomPrice'].$gte = +priceMin;
+    if (priceMax) matchStage['variants.exShowroomPrice'].$lte = +priceMax;
+  }
+
+  const sortStage = {};
+  if (options.sortBy) {
+    sortStage[`variants.${options.sortBy}`] = options.sortOrder === 'desc' ? -1 : 1;
+  }
+
+  const page = options.page || 1;
+  const limit = options.limit || 10;
+  const skip = (page - 1) * limit;
+
+  const pipeline = [
+    { $unwind: '$variants' },
+    { $match: matchStage },
+    { $sort: Object.keys(sortStage).length ? sortStage : { 'variants.exShowroomPrice': 1 } },
+    {
+      $facet: {
+        data: [
+          { $skip: skip },
+          { $limit: limit },
+          {
+            $project: {
+              vehicleId: '$_id',
+              brandId: 1,
+              bodyType: 1,
+              name: 1,
+              variant: '$variants',
+            },
+          },
+        ],
+        totalCount: [{ $count: 'count' }],
+      },
+    },
+  ];
+
+  const result = await Vehicle.aggregate(pipeline);
+  const data = result[0]?.data || [];
+  const totalDocs = result[0]?.totalCount?.[0]?.count || 0;
+
+  return {
+    data,
+    totalDocs,
+    page,
+    limit,
+    totalPages: Math.ceil(totalDocs / limit),
+  };
+};
+
 const getFilterFacets = async () => {
   const [brands, bodyTypes] = await Promise.all([
     Brand.find().select('name').lean(),
@@ -788,6 +864,7 @@ export const vehicleService={
   getVehicleFullDetail,
   searchVariants,
   filterVehicles,
+  filterVariants,
   getFilterFacets,
   compareVariants,
   getSimilarVariants,
