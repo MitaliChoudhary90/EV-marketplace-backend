@@ -1,5 +1,5 @@
 import  services  from '../services/index.js';
-
+import { vehicleService } from '../services/vehicle.service.js';
 /* -------------------------------------------------------------------------- */
 /* Small helpers                                                              */
 /* -------------------------------------------------------------------------- */
@@ -473,20 +473,39 @@ const getSimilarVariants = async (req, res, next) => {
   }
 };
 
-const getAlternativeVariants = async (req, res, next) => {
+const getAlternativeVariants = async (req, res) => {
   try {
-    const limit = num(req.query.limit, 10);
-    const delta = num(req.query.delta, 0.15);
-    const data = await services.vehicle.getAlternativeVariants(
-      req.params.variantId,
+    const { variantId } = req.params;
+    const delta = parseFloat(req.query.delta) || 0.15;
+    const limit = parseInt(req.query.limit) || 10;
+
+    if (!variantId) {
+      return res.status(400).json({
+        success: false,
+        message: 'Variant ID is required',
+      });
+    }
+
+    const alternatives = await vehicleService.getAlternativeVariants(
+      variantId,
       delta,
       limit
     );
-    res.json({ success: true, data });
+
+    res.status(200).json({
+      success: true,
+      message: 'Alternative variants found',
+      data: alternatives,
+    });
   } catch (err) {
-    next(err);
+    res.status(500).json({
+      success: false,
+      message: err.message || 'Something went wrong',
+    });
   }
 };
+
+
 
 /* -------------------------------------------------------------------------- */
 /* Leads / Analytics                                                          */

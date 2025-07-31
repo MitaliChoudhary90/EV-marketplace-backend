@@ -698,7 +698,7 @@ export const getSimilarVariants = async (vehicleId, variantId, limit = 10) => {
  * (default 15%), preferring the same bodyType; falls back to any brand/vehicle
  * within that band.
  */
-export const getAlternativeVariantsByPrice = async (
+export const getAlternativeVariants = async (
   variantId,
   delta = 0.15,
   limit = 10
@@ -791,7 +791,7 @@ export const vehicleService={
   getFilterFacets,
   compareVariants,
   getSimilarVariants,
-  getAlternativeVariantsByPrice,
+  getAlternativeVariants
 };
 
 export default vehicleService;

@@ -19,7 +19,7 @@ router.get('/slug/:slug', vehicleController.getVehicleBySlug);
 /*                            VARIANT (EMBEDDED) CRUD                         */
 /* -------------------------------------------------------------------------- */
 router.post('/:vehicleId/variants', vehicleController.addVariant);
-router.patch('/:vehicleId/variants/:variantId', vehicleController.updateVariant);
+router.put('/:vehicleId/variants/:variantId', vehicleController.updateVariant);
 router.delete('/:vehicleId/variants/:variantId', vehicleController.deleteVariant);
 
 // Bulk Variants
