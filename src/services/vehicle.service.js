@@ -49,6 +49,7 @@ const recalcVehiclePriceRange = async (vehicleId) => {
   }
 
   const prices = vehicle.variants
+    .filter((v)=>!v.isDeleted)
     .map((v) => v.exShowroomPrice)
     .filter((p) => typeof p === 'number');
 
@@ -205,11 +206,13 @@ const updateVariant = async (vehicleId, variantId, payload) => {
 };
 
 const deleteVariant = async (vehicleId, variantId) => {
-  const updated = await Vehicle.findByIdAndUpdate(
-    vehicleId,
+  const updated = await Vehicle.findOneAndUpdate(
+    { _id: vehicleId, 'variants._id': new ObjectId(variantId) },
     {
-      $pull: { variants: { _id: new ObjectId(variantId) } },
-      $set: { update_date: Date.now() },
+      $set: {
+        'variants.$.isDeleted': true,
+        update_date: Date.now(),
+      },
     },
     { new: true }
   ).lean();
@@ -276,12 +279,36 @@ const bulkUpdateVariants = async (vehicleId, variantUpdates = []) => {
 };
 
 /* -------------------------------------------------------------------------- */
-/* City Prices / Best price                                                   */
+/* Utility: Paginate + Search                                                 */
 /* -------------------------------------------------------------------------- */
-const getCityPrices = async (variantId, city = null) => {
+const applyPaginationAndSearch = (query, { page = 1, limit = 10, search = '' }, searchableFields = []) => {
+  const skip = (parseInt(page) - 1) * parseInt(limit);
+  const filter = search
+    ? {
+        $or: searchableFields.map((field) => ({
+          [field]: { $regex: search, $options: 'i' }
+        }))
+      }
+    : {};
+  return { filter, skip, limit: parseInt(limit) };
+};
+
+/* -------------------------------------------------------------------------- */
+/* City Prices                                                                */
+/* -------------------------------------------------------------------------- */
+const getCityPrices = async (variantId, city = null, queryParams = {}) => {
   const query = { variantId: new ObjectId(variantId) };
   if (city) query.city = city;
-  return CityPrice.find(query).lean();
+
+  const { filter, skip, limit } = applyPaginationAndSearch(queryParams, queryParams, ['city']);
+  const finalQuery = { ...query, ...filter };
+
+  const [data, total] = await Promise.all([
+    CityPrice.find(finalQuery).skip(skip).limit(limit).lean(),
+    CityPrice.countDocuments(finalQuery)
+  ]);
+
+  return { data, total, page: queryParams.page || 1 };
 };
 
 const getCityPriceForVariant = async (variantId, payload) => {
@@ -293,30 +320,48 @@ const getCityPriceForVariant = async (variantId, payload) => {
         price,
         onRoadPrice,
         breakdown: breakdown || {},
-        update_date: Date.now(),
+        update_date: Date.now()
       },
       $setOnInsert: {
         variantId: new ObjectId(variantId),
-        insert_date: Date.now(),
-      },
+        insert_date: Date.now()
+      }
     },
     { new: true, upsert: true }
   ).lean();
 };
 
-const getInventoriesForVariant = async (variantId, city = null) => {
-  return Inventory.find({
-    variantId: new ObjectId(variantId),
-    ...(city ? { city } : {}),
-  }).lean();
+/* -------------------------------------------------------------------------- */
+/* Inventory                                                                  */
+/* -------------------------------------------------------------------------- */
+const getInventoriesForVariant = async (variantId, city = null, queryParams = {}) => {
+  const query = { variantId: new ObjectId(variantId) };
+  if (city) query.city = city;
+
+  const { filter, skip, limit } = applyPaginationAndSearch(queryParams, queryParams, ['city', 'dealerName']);
+  const finalQuery = { ...query, ...filter };
+
+  const [data, total] = await Promise.all([
+    Inventory.find(finalQuery).skip(skip).limit(limit).lean(),
+    Inventory.countDocuments(finalQuery)
+  ]);
+
+  return { data, total, page: queryParams.page || 1 };
 };
 
+/* -------------------------------------------------------------------------- */
+/* Best Price                                                                 */
+/* -------------------------------------------------------------------------- */
 const getBestPriceForVariant = async (variantId, city = null) => {
   if (!variantId || !ObjectId.isValid(variantId)) return null;
-  const [cityPrices, inventories] = await Promise.all([
+
+  const [cityPricesRes, inventoriesRes] = await Promise.all([
     getCityPrices(variantId, city),
-    getInventoriesForVariant(variantId, city),
+    getInventoriesForVariant(variantId, city)
   ]);
+
+  const cityPrices = cityPricesRes?.data || [];
+  const inventories = inventoriesRes?.data || [];
 
   let best = null;
   const consider = (price, source) => {
@@ -331,19 +376,24 @@ const getBestPriceForVariant = async (variantId, city = null) => {
 };
 
 const getCheapestCityPriceForVariant = async (variantId, city = null) => {
-  const prices = await getCityPrices(variantId, city);
+  const result = await getCityPrices(variantId, city);
+  const prices = result?.data || [];
+
   if (!prices.length) return null;
   const getNum = (p) => p.onRoadPrice ?? p.price ?? Number.MAX_SAFE_INTEGER;
+
   return prices.sort((a, b) => getNum(a) - getNum(b))[0];
 };
 
 const getBestOnRoadPriceForVariant = async (variantId, city = null) => {
-  const [cp, inv] = await Promise.all([
+  const [cpRes, inv] = await Promise.all([
     getCityPrices(variantId, city),
     Inventory.find({ variantId: new ObjectId(variantId), ...(city ? { city } : {}) })
       .sort({ onRoadPrice: 1 })
-      .lean(),
+      .lean()
   ]);
+
+  const cp = cpRes?.data || [];
 
   let best = null;
   const consider = (price, source) => {
@@ -353,14 +403,25 @@ const getBestOnRoadPriceForVariant = async (variantId, city = null) => {
 
   cp.forEach((x) => consider(x.onRoadPrice ?? x.price, { type: 'cityPrice', doc: x }));
   inv.forEach((x) => consider(x.onRoadPrice, { type: 'inventory', doc: x }));
+
   return best;
 };
 
 /* -------------------------------------------------------------------------- */
 /* Offers                                                                     */
 /* -------------------------------------------------------------------------- */
-const getAllOffersForVariant = async (variantId) => {
-  return Offer.find({ applicable_variants: new ObjectId(variantId) }).lean();
+const getAllOffersForVariant = async (variantId, queryParams = {}) => {
+  const query = { applicable_variants: new ObjectId(variantId) };
+
+  const { filter, skip, limit } = applyPaginationAndSearch(queryParams, queryParams, ['title', 'description']);
+  const finalQuery = { ...query, ...filter };
+
+  const [data, total] = await Promise.all([
+    Offer.find(finalQuery).skip(skip).limit(limit).lean(),
+    Offer.countDocuments(finalQuery)
+  ]);
+
+  return { data, total, page: queryParams.page || 1 };
 };
 
 /* -------------------------------------------------------------------------- */
@@ -378,7 +439,7 @@ const getVariantRatingAggregate = async (variantId) => {
 const updateVariantRatingAggregate = async (variantId) => {
   const { avg, count } = await getVariantRatingAggregate(variantId);
   await Vehicle.updateOne(
-    { 'variants._id': new ObjectId(variantId) },
+    { 'variants._id': new ObjectId(variantId), 'variants.isDeleted':{$ne:true} },
     {
       $set: {
         'variants.$.ratings.userRatingAvg': avg || 0,
@@ -419,7 +480,11 @@ const incrementVariantPopularity = async (vehicleId, variantId, field = 'views',
   const fld = allowed.includes(field) ? field : 'views';
 
   return Vehicle.findOneAndUpdate(
-    { _id: new ObjectId(vehicleId), 'variants._id': new ObjectId(variantId) },
+    { _id: new ObjectId(vehicleId), 
+      'variants._id': new ObjectId(variantId),
+      'variants.isDeleted':{$ne:true}
+     },
+      
     {
       $inc: { [`variants.$.popularity.${fld}`]: inc },
       $set: { update_date: Date.now() },
@@ -442,6 +507,7 @@ const incrementVehiclePopularity = async (vehicleId, field = 'views', inc = 1) =
 const getPopularVariants = async (limit = 10) => {
   return Vehicle.aggregate([
     { $unwind: '$variants' },
+    { $match: { 'variants.isDeleted': { $ne: true } } },
     { $sort: { 'variants.popularity.views': -1 } },
     { $limit: limit },
     {
@@ -463,7 +529,7 @@ const getVehicleFullDetail = async (vehicleId, { city } = {}) => {
   if (!vehicle) return null;
 
   const variants = await Promise.all(
-    (vehicle.variants || []).map(async (v) => {
+    (vehicle.variants || []).filter(v=>!v.isDeleted).map(async (v) => {
       const [cityPrices, bestPrice, offers, reviews, ratingAgg, analytics] = await Promise.all([
         getCityPrices(v._id, city),
         getBestOnRoadPriceForVariant(v._id, city),
@@ -498,7 +564,10 @@ const searchVariants = async (keyword, options = {}) => {
   }
 
   const match = {
-    $or: [
+    $and: [
+      {'variants.isDeleted':{$ne:true}},
+      {
+        $or: [
       { 'variants.name': { $regex: kw, $options: 'i' } },
       { 'variants.tags': { $regex: kw, $options: 'i' } },
       { 'variants.fuelType': { $regex: kw, $options: 'i' } },
@@ -506,6 +575,9 @@ const searchVariants = async (keyword, options = {}) => {
       { bodyType: { $regex: kw, $options: 'i' } },
       { tags: { $regex: kw, $options: 'i' } },
     ],
+      }
+    ]
+    
   };
 
   const pipeline = [
@@ -579,7 +651,7 @@ const compareVariants = async (variantIds = []) => {
   const results = [];
   vehicles.forEach((v) => {
     v.variants.forEach((variant) => {
-      if (ids.some((x) => String(x) === String(variant._id))) {
+      if (!variant.isDeleted && ids.some((x) => String(x) === String(variant._id))) {
         results.push({ vehicleId: v._id, vehicleName: v.name, variant });
       }
     });
@@ -605,7 +677,7 @@ export const getSimilarVariants = async (vehicleId, variantId, limit = 10) => {
   if (!current) return [];
 
   return (doc.variants || [])
-    .filter(v => String(v._id) !== String(variantId))
+    .filter(v => !v.isDeleted && String(v._id) !== String(variantId))
     .sort((a, b) => {
       // crude prioritisation: same fuelType, then same transmission, then price asc
       const sameFuelA = a.fuelType === current.fuelType ? 1 : 0;
@@ -661,6 +733,7 @@ export const getAlternativeVariantsByPrice = async (
       $match: {
         'variants._id': { $ne: new ObjectId(variantId) },
         'variants.exShowroomPrice': { $gte: min, $lte: max },
+        'variants.isDeleted': { $ne: true },
         ...(bodyType ? { bodyType } : {}),
       },
     },

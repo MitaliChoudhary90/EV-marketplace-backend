@@ -1,30 +1,17 @@
 import { Schema, model } from 'mongoose';
 import slugify from 'slugify';
 
-const VehicleSchema = new Schema({
-  // Basic Info
-  name: { type: String, required: true, index: 'text' },
-  brandId: { type: Schema.Types.ObjectId, ref: 'Brand', required: true, index: true },
-  slug: { type: String, unique: true, index: true },
-  variantName: { type: String },
-  modelYear: { type: Number },
-  isElectric: { type: Boolean, default: false },
-  isHybrid: { type: Boolean, default: false },
-
-  // Classification
-  segment: { type: String }, // e.g. "C-Segment"
-  bodyType: {
-    type: String,
-    enum: ['SUV', 'Sedan', 'Hatchback', 'MPV', 'Coupe', 'Convertible', 'Pickup', 'Other'],
-    index: true
-  },
-  fuelTypes: [{ type: String }], // e.g. Petrol, Diesel, Electric
-  transmissionTypes: [{ type: String }], // Manual, Auto, CVT, AMT
-  drivetrain: { type: String }, // e.g. AWD, FWD, RWD
+// Variant Subschema (embedded in Vehicle)
+const VariantSchema = new Schema({
+  name: { type: String, required: true },
+  fuelType: { type: String }, // Petrol, Diesel, EV, etc.
+  transmission: { type: String },
+  drivetrain: { type: String },
   seatingCapacity: { type: Number },
   numberOfDoors: { type: Number },
+  isDeleted: { type: Boolean, default: false },
 
-  // Dimensions & Weight
+
   dimensions: {
     length: { type: String },
     width: { type: String },
@@ -36,7 +23,6 @@ const VehicleSchema = new Schema({
     kerbWeight: { type: String }
   },
 
-  // Performance (ICE)
   engineSpecs: {
     engineType: { type: String },
     displacement: { type: String },
@@ -46,7 +32,6 @@ const VehicleSchema = new Schema({
     fuelSupplySystem: { type: String }
   },
 
-  // Performance (EV)
   evSpecs: {
     batteryCapacity: { type: String },
     chargingTime: { type: String },
@@ -55,14 +40,12 @@ const VehicleSchema = new Schema({
     motorType: { type: String }
   },
 
-  // Performance Common
   performance: {
     topSpeed: { type: String },
-    acceleration: { type: String }, // 0-100 kmph
+    acceleration: { type: String },
     mileage: { type: String }
   },
 
-  // Features (Categorized like CarDekho)
   features: {
     comfort: [{ type: String }],
     interior: [{ type: String }],
@@ -73,7 +56,6 @@ const VehicleSchema = new Schema({
     lighting: [{ type: String }]
   },
 
-  // Pricing
   price: {
     exShowroomPrice: { type: Number },
     onRoadPrice: { type: Number },
@@ -82,22 +64,45 @@ const VehicleSchema = new Schema({
     emiStartFrom: { type: Number }
   },
 
-  // Colors
   colors: [{
     name: { type: String },
     hexCode: { type: String }
   }],
 
-    // Media
-    images: [
-  {
+  images: [{
     url: { type: String, required: true },
     isPrimary: { type: Boolean, default: false },
     label: { type: String }
-  }
-],
+  }],
+  videos: [String]
+});
 
-    videos: [String],
+
+// Main Vehicle Schema
+const VehicleSchema = new Schema({
+  // Basic Info
+  name: { type: String, required: true, index: 'text' },
+  brandId: { type: Schema.Types.ObjectId, ref: 'Brand', required: true, index: true },
+  slug: { type: String, unique: true, index: true },
+  modelYear: { type: Number },
+  isElectric: { type: Boolean, default: false },
+  isHybrid: { type: Boolean, default: false },
+
+  // Classification
+  segment: { type: String },
+  bodyType: {
+    type: String,
+    enum: ['SUV', 'Sedan', 'Hatchback', 'MPV', 'Coupe', 'Convertible', 'Pickup', 'Other'],
+    index: true
+  },
+  fuelTypes: [{ type: String }],
+  transmissionTypes: [{ type: String }],
+  drivetrain: { type: String },
+  seatingCapacity: { type: Number },
+  numberOfDoors: { type: Number },
+
+  // Embedded Variants
+  variants: [VariantSchema],
 
   // User Interaction Metrics
   ratings: {
@@ -160,12 +165,8 @@ const VehicleSchema = new Schema({
   toObject: { virtuals: true }
 });
 
-// Virtuals
-VehicleSchema.virtual('variants', {
-  ref: 'Variant',
-  localField: '_id',
-  foreignField: 'vehicleId'
-});
+
+// Virtuals (Inventory)
 VehicleSchema.virtual('inventories', {
   ref: 'Inventory',
   localField: '_id',
