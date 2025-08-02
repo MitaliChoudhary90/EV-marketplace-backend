@@ -12,7 +12,7 @@ router.post('/create', userValidate, requireRole(['superadmin', 'subadmin']), Br
 router.post('/login', BrandAdminController.loginBrand);
 
 // ✅ Get all brands (authenticated users)
-router.get('/list', userValidate,  requireRole(['superadmin', 'subadmin']), BrandAdminController.getAllBrands);
+router.get('/list', userValidate,  BrandAdminController.getAllBrands);
 
 // ✅ Get single brand by ID
 router.get('/:id', userValidate, BrandAdminController.getBrandById);
