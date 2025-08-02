@@ -29,7 +29,7 @@ router.use('/brand', brandRoutes);
 router.use('/brand/admin', brandAdminRoutes);
 router.use('/dealer', dealerRoutes);
 router.use('/variants', variantRoutes);
-
+router.use('/inventory',inventoryRoutes);
 router.use('/users', userRoutes);
         
 export default router;
