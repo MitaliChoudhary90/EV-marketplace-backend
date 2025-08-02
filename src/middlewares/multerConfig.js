@@ -25,8 +25,16 @@ const fileFilter = (req, file, cb) => {
 };
 
 // Export multer middleware for images upload (max 10 files)
-export const vehicleUpload = multer({
+const vehicleUpload = multer({
   storage,
   fileFilter,
   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB max per file
 }).array('images', 10); // Field name must be "images"
+
+const variantUpload = multer({
+  storage,
+  fileFilter,
+  limits: { fileSize: 5 * 1024 * 1024 },
+}).array('images', 10);
+
+export{vehicleUpload,variantUpload}

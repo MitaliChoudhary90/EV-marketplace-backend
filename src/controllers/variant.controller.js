@@ -1,238 +1,111 @@
 import mongoose from 'mongoose';
-
 import { variantService } from '../services/variant.service.js';
+import { vehicle as Vehicle } from '../models/index.js';
 
 export const variantController = {
-  /* -------------------------- CRUD -------------------------- */
+  /* -------------------------- CREATE -------------------------- */
   createVariant: async (req, res, next) => {
     try {
-      const variant = await variantService.createVariant(req.body);
-      res.status(201).json({ success: true, variant });
-    } catch (err) { next(err); }
+      const { vehicleId } = req.body;
+
+      if (!vehicleId || !mongoose.Types.ObjectId.isValid(vehicleId)) {
+        return res.status(400).json({ success: false, message: 'Invalid or missing vehicleId' });
+      }
+
+      const vehicle = await Vehicle.findById(vehicleId);
+      if (!vehicle) {
+        return res.status(404).json({ success: false, message: 'Vehicle not found' });
+      }
+
+      const variant = await variantService.createVariant(req.body, req.files);
+
+      // Add variant to vehicle
+      vehicle.variants.push(variant._id);
+      await vehicle.save();
+
+      res.status(201).json({ success: true, data: variant });
+    } catch (error) {
+      next(error);
+    }
   },
 
-  getAllVariants: async (req, res, next) => {
+  /* -------------------------- GET ALL -------------------------- */
+  getVariants: async (req, res, next) => {
     try {
-      const data = await variantService.getAllVariants({}, req.query);
-      res.json({ success: true, ...data });
-    } catch (err) { next(err); }
+      const variants = await variantService.getVariants(req.query);
+      res.status(200).json({ success: true, ...variants });
+    } catch (error) {
+      next(error);
+    }
   },
 
+  /* -------------------------- GET BY ID -------------------------- */
   getVariantById: async (req, res, next) => {
     try {
-      const variant = await variantService.getVariantById(req.params.id);
-      if (!variant) return res.status(404).json({ success: false, message: 'Variant not found' });
-      res.json({ success: true, variant });
-    } catch (err) { next(err); }
+      const { id } = req.params;
+
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(400).json({ success: false, message: 'Invalid variant ID' });
+      }
+
+      const variant = await variantService.getVariantById(id);
+      if (!variant) {
+        return res.status(404).json({ success: false, message: 'Variant not found' });
+      }
+
+      res.status(200).json({ success: true, data: variant });
+    } catch (error) {
+      next(error);
+    }
   },
 
+  /* -------------------------- UPDATE -------------------------- */
   updateVariant: async (req, res, next) => {
-  try {
-    const { id } = req.params;
+    try {
+      const { id } = req.params;
 
-    // Validate MongoDB ObjectId
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(400).json({ success: false, message: 'Invalid Variant ID' });
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(400).json({ success: false, message: 'Invalid variant ID' });
+      }
+
+      const variant = await variantService.updateVariant(id, req.body, req.files);
+      if (!variant) {
+        return res.status(404).json({ success: false, message: 'Variant not found or not updated' });
+      }
+
+      res.status(200).json({ success: true, data: variant });
+    } catch (error) {
+      next(error);
     }
+  },
 
-    const updated = await variantService.updateVariant(id, req.body);
-
-    if (!updated) {
-      return res.status(404).json({ success: false, message: 'Variant not found' });
-    }
-
-    res.json({ success: true, variant: updated });
-  } catch (err) {
-    next(err);
-  }
-},
-
+  /* -------------------------- DELETE -------------------------- */
   deleteVariant: async (req, res, next) => {
     try {
-      const variant = await variantService.deleteVariant(req.params.id);
-      if (!variant) return res.status(404).json({ success: false, message: 'Variant not found' });
-      res.json({ success: true, deleted: variant });
-    } catch (err) { next(err); }
-  },
+      const { id } = req.params;
 
-  /* -------------------- Search / Filter / Compare -------------------- */
-  searchVariants: async (req, res, next) => {
-    try {
-      const { keyword, ...options } = req.query;
-      const data = await variantService.searchVariants(keyword, options);
-      res.json({ success: true, ...data });
-    } catch (err) { next(err); }
-  },
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(400).json({ success: false, message: 'Invalid variant ID' });
+      }
 
-  filterVariants: async (req, res, next) => {
-    try {
-      const data = await variantService.filterVariants(req.query, req.query);
-      res.json({ success: true, ...data });
-    } catch (err) { next(err); }
-  },
+      // Find variant to get vehicleId
+      const variant = await variantService.getVariantById(id);
+      if (!variant) {
+        return res.status(404).json({ success: false, message: 'Variant not found' });
+      }
 
-  compareVariants: async (req, res, next) => {
-  try {
-    const { variantIds } = req.body; // expecting array in POST body
-    if (!Array.isArray(variantIds) || variantIds.length === 0) {
-      return res.status(400).json({ success: false, message: 'variantIds must be a non-empty array' });
+      // Delete the variant
+      const deleted = await variantService.deleteVariant(id);
+
+      // Remove variant ID from vehicle
+      await Vehicle.updateOne(
+        { _id: variant.vehicleId },
+        { $pull: { variants: variant._id } }
+      );
+
+      res.status(200).json({ success: true, message: 'Variant deleted successfully', data: deleted });
+    } catch (error) {
+      next(error);
     }
-
-    const compared = await variantService.compareVariants(variantIds);
-    res.json({ success: true, variants: compared });
-  } catch (err) {
-    next(err);
   }
-},
-
-  getVariantFacets: async (req, res, next) => {
-    try {
-      const data = await variantService.getVariantFacets(req.query);
-      res.json({ success: true, ...data });
-    } catch (err) { next(err); }
-  },
-
-  /* -------------------- Full Detail -------------------- */
-  getVariantFullDetails: async (req, res, next) => {
-    try {
-      const data = await variantService.getVariantFullDetail(req.params.id, req.query);
-      if (!data) return res.status(404).json({ success: false, message: 'Variant not found' });
-      res.json({ success: true, ...data });
-    } catch (err) { next(err); }
-  },
-
-  getVariantBySlug: async (req, res, next) => {
-    try {
-      const variant = await variantService.searchVariants(req.params.slug); // Example slug handler
-      res.json({ success: true, variant });
-    } catch (err) { next(err); }
-  },
-
-  /* -------------------- Price Management -------------------- */
-  getCityPricesForVariant: async (req, res, next) => {
-    try {
-      const prices = await variantService.getCityPrices(req.params.id, req.query.city);
-      res.json({ success: true, prices });
-    } catch (err) { next(err); }
-  },
-
-  addOrUpdateCityPrice: async (req, res, next) => {
-    try {
-      const price = await variantService.setCityPriceForVariant(req.params.id, req.body);
-      res.json({ success: true, price });
-    } catch (err) { next(err); }
-  },
-
-  getCheapestCityPrice: async (req, res, next) => {
-    try {
-      const cheapest = await variantService.getCheapestCityPriceForVariant(req.params.id, req.query.city);
-      res.json({ success: true, cheapest });
-    } catch (err) { next(err); }
-  },
-
-  getBestPriceForVariant: async (req, res, next) => {
-    try {
-      const best = await variantService.getBestOnRoadPriceForVariant(req.params.id, req.query.city);
-      res.json({ success: true, best });
-    } catch (err) { next(err); }
-  },
-
-  /* -------------------- Offers -------------------- */
-  getVariantOffers: async (req, res, next) => {
-    try {
-      const offers = await variantService.getOffersForVariant(req.params.id);
-      res.json({ success: true, offers });
-    } catch (err) { next(err); }
-  },
-
-  getAllOffersForVariant: async (req, res, next) => {
-    try {
-      const offers = await variantService.getAllOffersForVariant(req.params.id);
-      res.json({ success: true, offers });
-    } catch (err) { next(err); }
-  },
-
-  /* -------------------- Inventory -------------------- */
-  getVariantInventories: async (req, res, next) => {
-    try {
-      const inventories = await variantService.getInventoriesForVariant(req.params.id, req.query.city);
-      res.json({ success: true, inventories });
-    } catch (err) { next(err); }
-  },
-
-  /* -------------------- Leads / Analytics -------------------- */
-  getLeadsForVariant: async (req, res, next) => {
-    try {
-      const leads = await variantService.getLeadsForVariant(req.params.id);
-      res.json({ success: true, leads });
-    } catch (err) { next(err); }
-  },
-
-  getVariantAnalytics: async (req, res, next) => {
-    try {
-      const analytics = await variantService.getVariantAnalytics(req.params.id);
-      res.json({ success: true, analytics });
-    } catch (err) { next(err); }
-  },
-
-  incrementVariantPopularity: async (req, res, next) => {
-    try {
-      const updated = await variantService.incrementVariantPopularity(req.params.id, req.body.field, req.body.inc);
-      res.json({ success: true, updated });
-    } catch (err) { next(err); }
-  },
-
-  /* -------------------- Reviews -------------------- */
-  getVariantReviews: async (req, res, next) => {
-    try {
-      const reviews = await variantService.getVariantReviews(req.params.id);
-      res.json({ success: true, reviews });
-    } catch (err) { next(err); }
-  },
-
-  recalcVariantRatings: async (req, res, next) => {
-    try {
-      const ratings = await variantService.updateVariantRatingAggregate(req.params.id);
-      res.json({ success: true, ratings });
-    } catch (err) { next(err); }
-  },
-
-  /* -------------------- Similar & Alternatives -------------------- */
-  getSimilarVariants: async (req, res, next) => {
-    try {
-      const data = await variantService.getSimilarVariants(req.params.id);
-      res.json({ success: true, data });
-    } catch (err) { next(err); }
-  },
-
-  getAlternativeVariants: async (req, res, next) => {
-    try {
-      const data = await variantService.getAlternativeVariantsByPrice(req.params.id);
-      res.json({ success: true, data });
-    } catch (err) { next(err); }
-  },
-
-  /* -------------------- Media -------------------- */
-  getVariantMedia: async (req, res, next) => {
-    res.json({ success: true, message: "Media endpoint not implemented" });
-  },
-
-  /* -------------------- Popular Listing -------------------- */
-  getPopularVariants: async (req, res, next) => {
-    res.json({ success: true, message: "Popular variants not implemented" });
-  },
-
-  /* -------------------- Bulk Ops -------------------- */
-  bulkCreateVariants: async (req, res, next) => {
-    res.json({ success: true, message: "Bulk create not implemented" });
-  },
-
-  bulkUpdateVariants: async (req, res, next) => {
-    res.json({ success: true, message: "Bulk update not implemented" });
-  },
-
-  /* -------------------- Admin -------------------- */
-  recalcVehiclePriceRangeForVariants: async (req, res, next) => {
-    res.json({ success: true, message: "Recalculate price range not implemented" });
-  },
 };

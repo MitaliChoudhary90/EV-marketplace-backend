@@ -1,81 +1,7 @@
 import { Schema, model } from 'mongoose';
 import slugify from 'slugify';
 
-// Variant Subschema (embedded in Vehicle)
-const VariantSchema = new Schema({
-  name: { type: String, required: true },
-  fuelType: { type: String }, // Petrol, Diesel, EV, etc.
-  transmission: { type: String },
-  drivetrain: { type: String },
-  seatingCapacity: { type: Number },
-  numberOfDoors: { type: Number },
-  isDeleted: { type: Boolean, default: false },
 
-
-  dimensions: {
-    length: { type: String },
-    width: { type: String },
-    height: { type: String },
-    wheelbase: { type: String },
-    groundClearance: { type: String },
-    bootSpace: { type: String },
-    fuelTankCapacity: { type: String },
-    kerbWeight: { type: String }
-  },
-
-  engineSpecs: {
-    engineType: { type: String },
-    displacement: { type: String },
-    maxPower: { type: String },
-    maxTorque: { type: String },
-    turboCharged: { type: Boolean },
-    fuelSupplySystem: { type: String }
-  },
-
-  evSpecs: {
-    batteryCapacity: { type: String },
-    chargingTime: { type: String },
-    fastChargingTime: { type: String },
-    range: { type: String },
-    motorType: { type: String }
-  },
-
-  performance: {
-    topSpeed: { type: String },
-    acceleration: { type: String },
-    mileage: { type: String }
-  },
-
-  features: {
-    comfort: [{ type: String }],
-    interior: [{ type: String }],
-    exterior: [{ type: String }],
-    infotainment: [{ type: String }],
-    safety: [{ type: String }],
-    convenience: [{ type: String }],
-    lighting: [{ type: String }]
-  },
-
-  price: {
-    exShowroomPrice: { type: Number },
-    onRoadPrice: { type: Number },
-    maxPrice: { type: Number },
-    insuranceCost: { type: Number },
-    emiStartFrom: { type: Number }
-  },
-
-  colors: [{
-    name: { type: String },
-    hexCode: { type: String }
-  }],
-
-  images: [{
-    url: { type: String, required: true },
-    isPrimary: { type: Boolean, default: false },
-    label: { type: String }
-  }],
-  videos: [String]
-});
 
 
 // Main Vehicle Schema
@@ -101,8 +27,24 @@ const VehicleSchema = new Schema({
   seatingCapacity: { type: Number },
   numberOfDoors: { type: Number },
 
+  price: {
+    exShowroomPrice: { type: Number },
+    onRoadPrice: { type: Number },
+    maxPrice: { type: Number },
+    insuranceCost: { type: Number },
+    emiStartFrom: { type: Number }
+  },
+  //Media
+  images: [{
+    url: { type: String, required: true },
+    isPrimary: { type: Boolean, default: false },
+    label: { type: String }
+  }],
+  videos: [String],
+
+
   // Embedded Variants
-  variants: [VariantSchema],
+  variants: [{type: Schema.Types.ObjectId, ref: 'Variant', required: true, index: true}],
 
   // User Interaction Metrics
   ratings: {
