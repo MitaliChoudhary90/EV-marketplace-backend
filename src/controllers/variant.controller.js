@@ -17,9 +17,12 @@ export const variantController = {
         return res.status(404).json({ success: false, message: 'Vehicle not found' });
       }
 
-      const variant = await variantService.createVariant(req.body, req.files);
+      // Remove price and cityPrices from req.body if present
+      const { price, cityPrices, ...safeData } = req.body;
 
-      // Add variant to vehicle
+      const variant = await variantService.createVariant(safeData, req.files);
+
+      // Add variant ID to vehicle
       vehicle.variants.push(variant._id);
       await vehicle.save();
 
@@ -68,7 +71,10 @@ export const variantController = {
         return res.status(400).json({ success: false, message: 'Invalid variant ID' });
       }
 
-      const variant = await variantService.updateVariant(id, req.body, req.files);
+      // Remove price and cityPrices from req.body if present
+      const { price, cityPrices, ...safeData } = req.body;
+
+      const variant = await variantService.updateVariant(id, safeData, req.files);
       if (!variant) {
         return res.status(404).json({ success: false, message: 'Variant not found or not updated' });
       }

@@ -66,6 +66,12 @@ const VariantSchema = new Schema({
   }],
 
   vehicleId: { type: Schema.Types.ObjectId, ref: 'Vehicle', required: true },
+  
+  // ✅ New field to support city-wise pricing (referenced)
+  cityPrices: [{
+    type: Schema.Types.ObjectId,
+    ref: 'CityPrice'
+  }],
 
   insert_date: { type: Number },
   update_date: { type: Number }

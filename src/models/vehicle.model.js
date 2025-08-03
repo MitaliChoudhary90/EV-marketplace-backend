@@ -28,11 +28,10 @@ const VehicleSchema = new Schema({
   numberOfDoors: { type: Number },
 
   price: {
-    exShowroomPrice: { type: Number },
-    onRoadPrice: { type: Number },
-    maxPrice: { type: Number },
-    insuranceCost: { type: Number },
-    emiStartFrom: { type: Number }
+    minExShowroomPrice: { type: Number },
+    maxExShowroomPrice: { type: Number },
+    minOnRoadPrice: { type: Number },
+    maxOnRoadPrice: { type: Number }
   },
   //Media
   images: [{

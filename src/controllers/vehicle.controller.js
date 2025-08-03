@@ -5,7 +5,7 @@ const { vehicle: vehicleService } = services;
 // ✅ Create a new Vehicle
 const createVehicle = async (req, res) => {
   try {
-    const vehicleData = req.body;
+    const { price, cityPrices, ...vehicleData } = req.body;
 
     // Handle uploaded images from req.files
     const images = req.files?.map((file, index) => ({
@@ -63,13 +63,15 @@ const getVehicleById = async (req, res) => {
 // ✅ Update Vehicle by ID
 const updateVehicle = async (req, res) => {
   try {
+    const { price, cityPrices, ...vehicleData } = req.body;
+
     const images = (req.files || []).map((file) => ({
       url: `/uploads/vehicles/${file.filename}`,
       isPrimary: false,
       label: '',
     }));
 
-    const vehicle = await vehicleService.updateVehicle(req.params.id, req.body || {}, images);
+    const vehicle = await vehicleService.updateVehicle(req.params.id, vehicleData, images);
 
     res.status(200).json({ success: true, data: vehicle });
   } catch (error) {
@@ -77,6 +79,7 @@ const updateVehicle = async (req, res) => {
     res.status(500).json({ success: false, message: error.message });
   }
 };
+
 
 
 

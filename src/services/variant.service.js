@@ -17,14 +17,17 @@ const createVariant = async (data, files = []) => {
     throw new Error('Invalid vehicleId: Vehicle not found');
   }
 
+  // Destructure to ignore price/cityPrices if sent mistakenly
+  const { price, cityPrices, ...safeData } = data;
+
   if (files && files.length > 0) {
-    data.media = files.map((file) => ({
+    safeData.media = files.map((file) => ({
       url: `/uploads/variants/${file.filename}`,
       isPrimary: false,
     }));
   }
 
-  const variant = new Variant(data);
+  const variant = new Variant(safeData);
   return await variant.save();
 };
 
@@ -87,7 +90,9 @@ const getVariantById = async (id) => {
 
 // ✅ Update Variant
 const updateVariant = async (id, data, files = []) => {
-  const updateData = { ...data };
+  const { price, cityPrices, ...safeData } = data;
+
+  const updateData = { ...safeData };
 
   if (files && files.length > 0) {
     const newMedia = files.map((file) => ({
