@@ -1,247 +1,86 @@
-import  services  from '../services/index.js';
+import { services } from '../services/index.js';
 
-/* -------------------------------------------------------------------------- */
-/*                                   CRUD                                     */
-/* -------------------------------------------------------------------------- */
+const { inventory: inventoryService } = services;
 
-const createInventory = async (req, res, next) => {
+// ✅ Create a new Inventory record
+const createInventory = async (req, res) => {
   try {
-    const inventory = await services.inventory.createInventory(req.body);
-    res.status(201).json({
-      success: true,
-      message: 'Inventory record created',
-      data: inventory,
-    });
-  } catch (err) {
-    next(err);
+    const inventoryData = req.body;
+    const inventory = await inventoryService.createInventory(inventoryData);
+    res.status(201).json({ success: true, data: inventory });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
   }
 };
 
-const bulkUpsertInventories = async (req, res, next) => {
+// ✅ Get all Inventories with filters, pagination, sorting
+const getAllInventories = async (req, res) => {
   try {
-    const { rows } = req.body; // array of inventories
-    const result = await services.inventory.bulkUpsertInventories(rows);
-    res.status(200).json({ success: true, message: 'Bulk upsert completed', data: result });
-  } catch (err) {
-    next(err);
+    const filters = {
+      city: req.query.city,
+      stockAvailable: req.query.stockAvailable,
+      vehicleId: req.query.vehicleId,
+      variantId: req.query.variantId,
+      dealerId: req.query.dealerId,
+      offerId: req.query.offerId,
+      sortBy: req.query.sortBy,
+      order: req.query.order,
+      page: req.query.page,
+      limit: req.query.limit,
+      stockCount: req.query.stockCount
+    };
+
+    const result = await inventoryService.getInventories(filters);
+    res.status(200).json({ success: true, ...result });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
   }
 };
 
-const getInventoryById = async (req, res, next) => {
+// ✅ Get Inventory by ID
+const getInventoryById = async (req, res) => {
   try {
-    const inventory = await services.inventory.getInventoryById(req.params.id);
+    const inventory = await inventoryService.getInventoryById(req.params.id);
     if (!inventory) {
       return res.status(404).json({ success: false, message: 'Inventory not found' });
     }
     res.status(200).json({ success: true, data: inventory });
-  } catch (err) {
-    next(err);
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
   }
 };
 
-const updateInventory = async (req, res, next) => {
+// ✅ Update Inventory by ID
+const updateInventory = async (req, res) => {
   try {
-    const inventory = await services.inventory.updateInventory(req.params.id, req.body);
-    if (!inventory) {
+    const updated = await inventoryService.updateInventory(req.params.id, req.body);
+    if (!updated) {
       return res.status(404).json({ success: false, message: 'Inventory not found' });
     }
-    res.status(200).json({ success: true, message: 'Inventory updated', data: inventory });
-  } catch (err) {
-    next(err);
+    res.status(200).json({ success: true, data: updated });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
   }
 };
 
-const deleteInventory = async (req, res, next) => {
+// ✅ Delete Inventory by ID
+const deleteInventory = async (req, res) => {
   try {
-    const inventory = await services.inventory.deleteInventory(req.params.id);
-    if (!inventory) {
+    const deleted = await inventoryService.deleteInventory(req.params.id);
+    if (!deleted) {
       return res.status(404).json({ success: false, message: 'Inventory not found' });
     }
-    res.status(200).json({ success: true, message: 'Inventory deleted' });
-  } catch (err) {
-    next(err);
+    res.status(200).json({ success: true, message: 'Inventory deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
   }
 };
 
-/* -------------------------------------------------------------------------- */
-/*                     Pagination + Filter (getAllInventories)                */
-/* -------------------------------------------------------------------------- */
-
-const getAllInventories = async (req, res, next) => {
-  try {
-    const data = await services.inventory.getAllInventories(req.query);
-    res.status(200).json({ success: true, ...data });
-  } catch (err) {
-    next(err);
-  }
-};
-
-/* -------------------------------------------------------------------------- */
-/*                          Dealer / Vehicle / Variant                        */
-/* -------------------------------------------------------------------------- */
-
-const getDealerInventory = async (req, res, next) => {
-  try {
-    const data = await services.inventory.getDealerInventory(req.params.dealerId, req.query);
-    res.status(200).json({ success: true, ...data });
-  } catch (err) {
-    next(err);
-  }
-};
-
-const getVehicleInventory = async (req, res, next) => {
-  try {
-    const data = await services.inventory.getVehicleInventory(req.params.vehicleId, req.query);
-    res.status(200).json({ success: true, ...data });
-  } catch (err) {
-    next(err);
-  }
-};
-
-const getVariantInventory = async (req, res, next) => {
-  try {
-    const data = await services.inventory.getVariantInventory(req.params.variantId, req.query);
-    res.status(200).json({ success: true, ...data });
-  } catch (err) {
-    next(err);
-  }
-};
-
-const groupInventoryByDealerForVehicle = async (req, res, next) => {
-  try {
-    const data = await services.inventory.groupInventoryByDealerForVehicle(
-      req.params.vehicleId,
-      req.query.city || null
-    );
-    res.status(200).json({ success: true, data });
-  } catch (err) {
-    next(err);
-  }
-};
-
-/* -------------------------------------------------------------------------- */
-/*                        Best Price / Cheapest Resolver                      */
-/* -------------------------------------------------------------------------- */
-
-const getBestDealerPriceForVariant = async (req, res, next) => {
-  try {
-    const data = await services.inventory.getBestDealerPriceForVariant(
-      req.params.variantId,
-      req.query.city || null
-    );
-    res.status(200).json({ success: true, data });
-  } catch (err) {
-    next(err);
-  }
-};
-
-const getBestDealerPriceForVehicle = async (req, res, next) => {
-  try {
-    const data = await services.inventory.getBestDealerPriceForVehicle(
-      req.params.vehicleId,
-      req.query.city || null
-    );
-    res.status(200).json({ success: true, data });
-  } catch (err) {
-    next(err);
-  }
-};
-
-/* -------------------------------------------------------------------------- */
-/*                             Stock Management                               */
-/* -------------------------------------------------------------------------- */
-
-const incrementStock = async (req, res, next) => {
-  try {
-    const { delta } = req.body;
-    const data = await services.inventory.incrementStock(req.params.inventoryId, delta || 1);
-    res.status(200).json({ success: true, message: 'Stock incremented', data });
-  } catch (err) {
-    next(err);
-  }
-};
-
-const setStockAvailability = async (req, res, next) => {
-  try {
-    const { available } = req.body;
-    const data = await services.inventory.setStockAvailability(
-      req.params.inventoryId,
-      available
-    );
-    res.status(200).json({ success: true, message: 'Stock availability updated', data });
-  } catch (err) {
-    next(err);
-  }
-};
-
-/* -------------------------------------------------------------------------- */
-/*                            KPIs / Summaries                                */
-/* -------------------------------------------------------------------------- */
-
-const dealerInventorySummary = async (req, res, next) => {
-  try {
-    const data = await services.inventory.dealerInventorySummary(req.params.dealerId);
-    res.status(200).json({ success: true, data });
-  } catch (err) {
-    next(err);
-  }
-};
-
-const vehicleInventorySummaryAcrossDealers = async (req, res, next) => {
-  try {
-    const data = await services.inventory.vehicleInventorySummaryAcrossDealers(
-      req.params.vehicleId
-    );
-    res.status(200).json({ success: true, data });
-  } catch (err) {
-    next(err);
-  }
-};
-
-/* -------------------------------------------------------------------------- */
-/*                              Leads for Inventory                           */
-/* -------------------------------------------------------------------------- */
-
-const getLeadsForInventory = async (req, res, next) => {
-  try {
-    const data = await services.inventory.getLeadsForInventory(req.params.inventoryId);
-    res.status(200).json({ success: true, data });
-  } catch (err) {
-    next(err);
-  }
-};
-
-/* -------------------------------------------------------------------------- */
-/*                                  EXPORT                                    */
-/* -------------------------------------------------------------------------- */
-
+// ✅ Exporting as controller object
 export const inventoryController = {
-  // CRUD
   createInventory,
-  bulkUpsertInventories,
+  getAllInventories,
   getInventoryById,
   updateInventory,
-  deleteInventory,
-  getAllInventories,
-
-  // Dealer/Vehicle/Variant
-  getDealerInventory,
-  getVehicleInventory,
-  getVariantInventory,
-  groupInventoryByDealerForVehicle,
-
-  // Best price
-  getBestDealerPriceForVariant,
-  getBestDealerPriceForVehicle,
-
-  // Stock
-  incrementStock,
-  setStockAvailability,
-
-  // KPIs
-  dealerInventorySummary,
-  vehicleInventorySummaryAcrossDealers,
-
-  // Leads
-  getLeadsForInventory,
+  deleteInventory
 };

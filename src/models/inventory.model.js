@@ -1,13 +1,14 @@
 import { Schema, model } from 'mongoose';
 
 const InventorySchema = new Schema({
-    dealerId: { type: Schema.Types.ObjectId, ref: 'Dealer', required: true },
-    vehicleId: { type: Schema.Types.ObjectId, ref: 'Vehicle', required: true },
-    variantId: { type: Schema.Types.ObjectId, ref: 'Variant', required: true },
-    onRoadPrice: Number,
-    city: String,
-    stockAvailable: Boolean,
-    colorOptions: [String],
+    dealer: { type: Schema.Types.ObjectId, ref: 'Dealer', required: true },
+    vehicle: { type: Schema.Types.ObjectId, ref: 'Vehicle', required: true },
+    variant: { type: Schema.Types.ObjectId, ref: 'Variant' }, // optional, if variant-specific stock
+    city: { type: String, required: true }, // location-specific
+    price: { type: Number, required: true },
+    stockAvailable: { type: Boolean, default: true },
+    stockCount: { type: Number, default: 1 },
+    offer: { type: Schema.Types.ObjectId, ref: 'Offer' }, // optional offer linked
     insert_date: Number,
     update_date: Number
 });
