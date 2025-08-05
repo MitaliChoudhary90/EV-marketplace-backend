@@ -31,5 +31,6 @@ router.use('/dealer', dealerRoutes);
 router.use('/variants', variantRoutes);
 router.use('/inventory',inventoryRoutes);
 router.use('/users', userRoutes);
+router.use('/city-prices', cityPriceRoutes);
         
 export default router;
